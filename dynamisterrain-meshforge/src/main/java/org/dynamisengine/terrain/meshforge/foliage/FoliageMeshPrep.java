@@ -1,25 +1,42 @@
 package org.dynamisengine.terrain.meshforge.foliage;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import org.dynamisengine.meshforge.api.Packers;
+import org.dynamisengine.meshforge.loader.MeshLoaders;
+import org.dynamisengine.meshforge.runtime.RuntimeGeometryPayload;
+import org.dynamisengine.meshforge.runtime.cache.RuntimeGeometryLoader;
 
 public final class FoliageMeshPrep {
     private FoliageMeshPrep() {
     }
 
-    public static MeshLodSet prepare(final String meshPath, final int lodCount, final float billboardDistance) {
-        final int count = Math.max(1, lodCount);
-        final List<float[]> lodVertices = new ArrayList<>();
-        final List<int[]> lodIndices = new ArrayList<>();
+    /**
+     * Loads the supplied base mesh and available numbered siblings up to the requested count.
+     * For example, oak.obj (or oak_lod0.obj) can have oak_lod1.obj and oak_lod2.obj.
+     * Missing optional levels are skipped. Every present asset must load successfully.
+     */
+    public static MeshLodSet prepare(final String meshPath, final int lodCount, final float billboardDistance)
+        throws IOException {
+        final Path base = Path.of(meshPath);
+        final var loader = new RuntimeGeometryLoader(MeshLoaders.planned(), Packers.realtime());
+        final List<RuntimeGeometryPayload> lods = new ArrayList<>();
+        lods.add(loader.load(base).payload());
 
-        for (int i = 0; i < count; i++) {
-            final float scale = 1f / (i + 1f);
-            lodVertices.add(new float[] {
-                -0.5f * scale, 0f, 0f,
-                 0.5f * scale, 0f, 0f,
-                 0f, 1.0f * scale, 0f
-            });
-            lodIndices.add(new int[] {0, 1, 2});
+        final String filename = base.getFileName().toString();
+        final int dot = filename.lastIndexOf('.');
+        final int suffixStart = dot > 0 ? dot : filename.length();
+        final String extension = filename.substring(suffixStart);
+        final String stem = filename.substring(0, suffixStart);
+        final String prefix = stem.endsWith("_lod0") ? stem.substring(0, stem.length() - 5) : stem;
+        for (int level = 1; level < lodCount; level++) {
+            final Path authored = base.resolveSibling(prefix + "_lod" + level + extension);
+            if (!Files.notExists(authored)) {
+                lods.add(loader.load(authored).payload());
+            }
         }
 
         final float[] billboardVertices = new float[] {
@@ -30,6 +47,6 @@ public final class FoliageMeshPrep {
         };
         final int[] billboardIndices = new int[] {0, 1, 2, 2, 1, 3};
 
-        return new MeshLodSet(List.copyOf(lodVertices), List.copyOf(lodIndices), count, billboardVertices, billboardIndices);
+        return new MeshLodSet(lods, billboardDistance, billboardVertices, billboardIndices);
     }
 }

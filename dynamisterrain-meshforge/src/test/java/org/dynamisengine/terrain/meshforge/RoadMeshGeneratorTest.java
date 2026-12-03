@@ -1,17 +1,23 @@
 package org.dynamisengine.terrain.meshforge;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
+import org.dynamisengine.meshforge.core.attr.AttributeKey;
+import org.dynamisengine.meshforge.core.attr.AttributeSemantic;
+import org.dynamisengine.meshforge.pack.buffer.PackedMesh.IndexType;
+import org.dynamisengine.meshforge.runtime.RuntimeGeometryPayload;
 import org.dynamisengine.terrain.api.descriptor.RoadDesc;
 import org.dynamisengine.terrain.api.state.Vector3f;
 import org.dynamisengine.terrain.core.heightmap.HeightmapData;
 import org.dynamisengine.terrain.core.heightmap.HeightmapOps;
 import org.dynamisengine.terrain.meshforge.road.GeneratedRoad;
 import org.dynamisengine.terrain.meshforge.road.RoadMeshGenerator;
+import org.dynamisengine.terrain.meshforge.road.SplineSampler;
 import org.junit.jupiter.api.Test;
 
 class RoadMeshGeneratorTest {
@@ -27,11 +33,11 @@ class RoadMeshGeneratorTest {
         final HeightmapData hm = hillHeightmap(128);
         final GeneratedRoad road = RoadMeshGenerator.generate(defaultRoad(), hm, 1f, 1f, straightControlPoints());
 
-        final float[] v = road.vertices();
+        final var payload = road.payload();
         for (int i = 0; i < road.vertexCount(); i++) {
-            final float x = v[i * 8];
-            final float y = v[i * 8 + 1];
-            final float z = v[i * 8 + 2];
+            final float x = component(payload, AttributeSemantic.POSITION, i, 0);
+            final float y = component(payload, AttributeSemantic.POSITION, i, 1);
+            final float z = component(payload, AttributeSemantic.POSITION, i, 2);
             final float h = HeightmapOps.heightAt(hm, x, z, 1f, 1f);
             assertTrue(Math.abs(y - h) <= 0.5f);
         }
@@ -40,10 +46,10 @@ class RoadMeshGeneratorTest {
     @Test
     void roadUVsInUnitRange() {
         final GeneratedRoad road = RoadMeshGenerator.generate(defaultRoad(), HeightmapData.empty(64, 64), 1f, 1f, straightControlPoints());
-        final float[] v = road.vertices();
+        final var payload = road.payload();
         for (int i = 0; i < road.vertexCount(); i++) {
-            final float u = v[i * 8 + 6];
-            final float vv = v[i * 8 + 7];
+            final float u = component(payload, AttributeSemantic.UV, i, 0);
+            final float vv = component(payload, AttributeSemantic.UV, i, 1);
             assertTrue(u >= 0f && u <= 1f);
             assertTrue(vv >= 0f);
         }
@@ -72,20 +78,11 @@ class RoadMeshGeneratorTest {
     @Test
     void straightRoadHasSymmetricEdges() {
         final GeneratedRoad road = RoadMeshGenerator.generate(defaultRoad(), HeightmapData.empty(128, 128), 1f, 1f, straightControlPoints());
-        final float[] v = road.vertices();
-        final int midPair = (road.vertexCount() / 4) * 2;
-
-        final float lx = v[midPair * 8];
-        final float lz = v[midPair * 8 + 2];
-        final float rx = v[(midPair + 1) * 8];
-        final float rz = v[(midPair + 1) * 8 + 2];
-
-        final float cx = (lx + rx) * 0.5f;
-        final float cz = (lz + rz) * 0.5f;
-
-        final float dl = (float) Math.sqrt((lx - cx) * (lx - cx) + (lz - cz) * (lz - cz));
-        final float dr = (float) Math.sqrt((rx - cx) * (rx - cx) + (rz - cz) * (rz - cz));
-        assertTrue(Math.abs(dl - dr) < 0.01f);
+        final var payload = road.payload();
+        final float expectedHalfWidth = defaultRoad().width() * 0.5f;
+        for (int i = 0; i < payload.vertexCount(); i++) {
+            assertEquals(expectedHalfWidth, Math.abs(component(payload, AttributeSemantic.POSITION, i, 2) - 64f), 0.01f);
+        }
     }
 
     @Test
@@ -103,18 +100,13 @@ class RoadMeshGeneratorTest {
     void straightRoadProducesParallelEdges() {
         final GeneratedRoad road = RoadMeshGenerator.generate(
             defaultRoad(), HeightmapData.empty(128, 128), 1f, 1f, straightControlPoints());
-        final float[] v = road.vertices();
-        // For a straight road along x-axis at constant z, all left vertices should share the same z,
-        // and all right vertices should share the same z.
-        final float leftZ = v[2]; // first left vertex z
-        final float rightZ = v[8 + 2]; // first right vertex z
-        for (int i = 0; i < road.vertexCount(); i += 2) {
-            final float lz = v[i * 8 + 2];
-            final float rz = v[(i + 1) * 8 + 2];
-            assertTrue(Math.abs(lz - leftZ) < 0.5f,
-                "Left edge z should be parallel, got " + lz + " vs " + leftZ);
-            assertTrue(Math.abs(rz - rightZ) < 0.5f,
-                "Right edge z should be parallel, got " + rz + " vs " + rightZ);
+        final var payload = road.payload();
+        // Cache optimization can reorder vertices. U identifies the authored bank on the packed mesh.
+        for (int i = 0; i < payload.vertexCount(); i++) {
+            final float u = component(payload, AttributeSemantic.UV, i, 0);
+            assertTrue(u == 0f || u == 1f);
+            final float expectedZ = 64f + (0.5f - u) * defaultRoad().width();
+            assertEquals(expectedZ, component(payload, AttributeSemantic.POSITION, i, 2), 0.01f);
         }
     }
 
@@ -141,11 +133,8 @@ class RoadMeshGeneratorTest {
         final GeneratedRoad narrowRoad = RoadMeshGenerator.generate(narrow, hm, 1f, 1f, straightControlPoints());
         final GeneratedRoad wideRoad = RoadMeshGenerator.generate(wide, hm, 1f, 1f, straightControlPoints());
 
-        // Measure width at first sample: distance between left and right vertex
-        final float narrowWidth = Math.abs(narrowRoad.vertices()[2] - narrowRoad.vertices()[8 + 2]);
-        final float wideWidth = Math.abs(wideRoad.vertices()[2] - wideRoad.vertices()[8 + 2]);
-
-        assertTrue(wideWidth > narrowWidth, "Wider road desc should produce wider mesh");
+        assertEquals(narrow.width(), widthAcrossZ(narrowRoad.payload()), 0.01f);
+        assertEquals(wide.width(), widthAcrossZ(wideRoad.payload()), 0.01f);
     }
 
     @Test
@@ -181,8 +170,8 @@ class RoadMeshGeneratorTest {
             new Vector3f(32f, 0f, 32f),
             new Vector3f(32f, 0f, 32f)
         );
-        assertDoesNotThrow(() -> RoadMeshGenerator.generate(
-            defaultRoad(), HeightmapData.empty(64, 64), 1f, 1f, singleSpot));
+        final var road = RoadMeshGenerator.generate(defaultRoad(), HeightmapData.empty(64, 64), 1f, 1f, singleSpot);
+        assertEquals(0, road.payload().indexCount());
     }
 
     @Test
@@ -199,20 +188,25 @@ class RoadMeshGeneratorTest {
         assertTrue(road.indexCount() > 0, "Sharp turn should produce indices");
 
         // Check no degenerate triangles (indices within bounds)
-        final int[] idx = road.indices();
+        final var indices = road.payload().indexBytes();
+        final int[] idx = new int[road.indexCount()];
+        for (int i = 0; i < idx.length; i++) {
+            idx[i] = road.payload().indexType() == IndexType.UINT16
+                ? Short.toUnsignedInt(indices.getShort(i * Short.BYTES)) : indices.getInt(i * Integer.BYTES);
+        }
         for (int i = 0; i < road.indexCount(); i++) {
             assertTrue(idx[i] >= 0 && idx[i] < road.vertexCount(),
                 "Index " + idx[i] + " out of bounds [0, " + road.vertexCount() + ")");
         }
 
         // Check no zero-area triangles by verifying the three vertices aren't colinear
-        final float[] v = road.vertices();
+        final var payload = road.payload();
         for (int i = 0; i + 2 < road.indexCount(); i += 3) {
             final int i0 = idx[i], i1 = idx[i + 1], i2 = idx[i + 2];
-            final float ax = v[i1 * 8] - v[i0 * 8];
-            final float az = v[i1 * 8 + 2] - v[i0 * 8 + 2];
-            final float bx = v[i2 * 8] - v[i0 * 8];
-            final float bz = v[i2 * 8 + 2] - v[i0 * 8 + 2];
+            final float ax = component(payload, AttributeSemantic.POSITION, i1, 0) - component(payload, AttributeSemantic.POSITION, i0, 0);
+            final float az = component(payload, AttributeSemantic.POSITION, i1, 2) - component(payload, AttributeSemantic.POSITION, i0, 2);
+            final float bx = component(payload, AttributeSemantic.POSITION, i2, 0) - component(payload, AttributeSemantic.POSITION, i0, 0);
+            final float bz = component(payload, AttributeSemantic.POSITION, i2, 2) - component(payload, AttributeSemantic.POSITION, i0, 2);
             final float cross = Math.abs(ax * bz - az * bx);
             assertTrue(cross > 1e-6f,
                 "Triangle " + (i / 3) + " is degenerate (cross product ~ 0)");
@@ -223,12 +217,13 @@ class RoadMeshGeneratorTest {
     void generatedRoadHasUnitLengthNormals() {
         final GeneratedRoad road = RoadMeshGenerator.generate(
             defaultRoad(), hillHeightmap(128), 1f, 1f, straightControlPoints());
-        final float[] v = road.vertices();
+        final var payload = road.payload();
         for (int i = 0; i < road.vertexCount(); i++) {
-            final float nx = v[i * 8 + 3];
-            final float ny = v[i * 8 + 4];
-            final float nz = v[i * 8 + 5];
+            final float nx = component(payload, AttributeSemantic.NORMAL, i, 0);
+            final float ny = component(payload, AttributeSemantic.NORMAL, i, 1);
+            final float nz = component(payload, AttributeSemantic.NORMAL, i, 2);
             final float len = (float) Math.sqrt(nx * nx + ny * ny + nz * nz);
+            assertTrue(ny > 0f, "The top of the road must face upwards");
             assertTrue(Math.abs(len - 1f) < 0.01f,
                 "Normal at vertex " + i + " should be unit length, got " + len);
         }
@@ -238,12 +233,52 @@ class RoadMeshGeneratorTest {
     void roadVerticesLieOnFlatPlaneForFlatHeightmap() {
         final GeneratedRoad road = RoadMeshGenerator.generate(
             defaultRoad(), HeightmapData.empty(128, 128), 1f, 1f, straightControlPoints());
-        final float[] v = road.vertices();
+        final var payload = road.payload();
         for (int i = 0; i < road.vertexCount(); i++) {
-            final float y = v[i * 8 + 1];
+            final float y = component(payload, AttributeSemantic.POSITION, i, 1);
             assertEquals(0f, y, 0.01f,
                 "Vertex " + i + " y should be 0 on flat heightmap, got " + y);
         }
+    }
+
+    @Test
+    void payloadContainsOnlyNondegenerateRoadTrianglesAndIsDeterministic() {
+        final var start = new Vector3f(1f, 0f, 4f);
+        final var end = new Vector3f(7f, 0f, 4f);
+        final var points = List.of(start, start, end);
+        final int generatedTriangles = 2 * (SplineSampler.sample(points, 1f).size() - 1);
+        // The repeated starting cross-section contributes exactly two zero-area triangles.
+        final var heightmap = HeightmapData.empty(16, 16);
+        final var first = RoadMeshGenerator.generate(defaultRoad(), heightmap, 1f, 1f, points);
+        final var second = RoadMeshGenerator.generate(defaultRoad(), heightmap, 1f, 1f, points);
+        assertEquals(3 * (generatedTriangles - 2), first.payload().indexCount());
+        assertNotNull(first.payload().layout().entry(new AttributeKey(AttributeSemantic.TANGENT, 0)));
+        assertEquals(-1, first.payload().vertexBytes().mismatch(second.payload().vertexBytes()));
+        assertEquals(-1, first.payload().indexBytes().mismatch(second.payload().indexBytes()));
+        assertArrayEquals(first.splatmaskData(), second.splatmaskData());
+    }
+
+    private static float widthAcrossZ(RuntimeGeometryPayload payload) {
+        float min = Float.POSITIVE_INFINITY;
+        float max = Float.NEGATIVE_INFINITY;
+        for (int i = 0; i < payload.vertexCount(); i++) {
+            final float z = component(payload, AttributeSemantic.POSITION, i, 2);
+            min = Math.min(min, z);
+            max = Math.max(max, z);
+        }
+        return max - min;
+    }
+
+    private static float component(RuntimeGeometryPayload mesh, AttributeSemantic semantic, int vertex, int component) {
+        final var entry = mesh.layout().entry(new AttributeKey(semantic, 0));
+        final int offset = vertex * mesh.layout().strideBytes() + entry.offsetBytes();
+        final var bytes = mesh.vertexBytes();
+        return switch (entry.format()) {
+            case F32x3 -> bytes.getFloat(offset + Float.BYTES * component);
+            case SNORM8x4 -> bytes.get(offset + component) / 127f;
+            case F16x2 -> Float.float16ToFloat(bytes.getShort(offset + Short.BYTES * component));
+            default -> throw new AssertionError(entry.format());
+        };
     }
 
     private static RoadDesc defaultRoad() {

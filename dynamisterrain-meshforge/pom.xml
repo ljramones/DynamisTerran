@@ -24,7 +24,11 @@
     </dependency>
     <dependency>
       <groupId>org.dynamisengine</groupId>
-      <artifactId>vectrix</artifactId>
+      <artifactId>meshforge-loader</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.dynamisengine</groupId>
+      <artifactId>meshforge-runtime</artifactId>
     </dependency>
     <dependency>
       <groupId>org.junit.jupiter</groupId>
