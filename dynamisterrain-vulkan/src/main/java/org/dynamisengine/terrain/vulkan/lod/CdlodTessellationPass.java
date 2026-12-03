@@ -50,38 +50,23 @@ public final class CdlodTessellationPass {
                     final float wx = patch.worldX() + x * stepX;
                     final float wz = patch.worldZ() + z * stepZ;
 
-                    float h = HeightmapOps.heightAt(ctx.heightmapData(), wx, wz, ubo.worldScale(), ubo.heightScale());
+                    float h = HeightmapOps.heightAt(ctx.heightmapData(), wx, wz, ubo.worldScale());
 
                     final float coarserStepX = stepX * 2.0f;
                     final float coarserStepZ = stepZ * 2.0f;
                     final float snapX = (float) Math.floor(wx / Math.max(0.0001f, coarserStepX)) * coarserStepX;
                     final float snapZ = (float) Math.floor(wz / Math.max(0.0001f, coarserStepZ)) * coarserStepZ;
-                    final float snapH = HeightmapOps.heightAt(ctx.heightmapData(), snapX, snapZ, ubo.worldScale(), ubo.heightScale());
+                    final float snapH = HeightmapOps.heightAt(ctx.heightmapData(), snapX, snapZ, ubo.worldScale());
                     h = h + (snapH - h) * morph;
-
-                    final float texStep = ubo.worldScale();
-                    final float hL = HeightmapOps.heightAt(ctx.heightmapData(), wx - texStep, wz, ubo.worldScale(), ubo.heightScale());
-                    final float hR = HeightmapOps.heightAt(ctx.heightmapData(), wx + texStep, wz, ubo.worldScale(), ubo.heightScale());
-                    final float hD = HeightmapOps.heightAt(ctx.heightmapData(), wx, wz - texStep, ubo.worldScale(), ubo.heightScale());
-                    final float hU = HeightmapOps.heightAt(ctx.heightmapData(), wx, wz + texStep, ubo.worldScale(), ubo.heightScale());
-                    float nx = hL - hR;
-                    float ny = 2.0f * ubo.worldScale();
-                    float nz = hD - hU;
-                    final float invLen = invSqrt(nx * nx + ny * ny + nz * nz);
-                    nx *= invLen;
-                    ny *= invLen;
-                    nz *= invLen;
 
                     final float u = wx / Math.max(1f, ubo.terrainWorldSizeX());
                     final float v = wz / Math.max(1f, ubo.terrainWorldSizeZ());
 
-                    vertices.putFloat(wx);
+                    vertices.putFloat((float) (ctx.originX() + (double) wx));
                     vertices.putFloat(h);
-                    vertices.putFloat(wz);
+                    vertices.putFloat((float) (ctx.originZ() + (double) wz));
                     vertices.putFloat(0f);
-                    vertices.putFloat(nx);
-                    vertices.putFloat(ny);
-                    vertices.putFloat(nz);
+                    putNormal(vertices, ctx, wx, wz, ubo.worldScale());
                     vertices.putFloat(0f);
                     vertices.putFloat(u);
                     vertices.putFloat(v);
@@ -101,6 +86,46 @@ public final class CdlodTessellationPass {
 
     public void destroy() {
         // No-op for scaffold pass.
+    }
+
+    private static void putNormal(
+        final ByteBuffer vertices, final TerrainGpuContext ctx, final float x, final float z, final float spacing
+    ) {
+        final float[] normals = ctx.normalData();
+        final var ground = ctx.heightmapData();
+        final float nx;
+        final float ny;
+        final float nz;
+        if (normals == null) {
+            nx = HeightmapOps.heightAt(ground, x - spacing, z, spacing) - HeightmapOps.heightAt(ground, x + spacing, z, spacing);
+            ny = 2f * spacing;
+            nz = HeightmapOps.heightAt(ground, x, z - spacing, spacing) - HeightmapOps.heightAt(ground, x, z + spacing, spacing);
+        } else {
+            final float tx = Math.clamp(x / spacing, 0f, ground.width() - 1f);
+            final float tz = Math.clamp(z / spacing, 0f, ground.height() - 1f);
+            final int x0 = (int) tx;
+            final int z0 = (int) tz;
+            final int x1 = Math.min(x0 + 1, ground.width() - 1);
+            final int z1 = Math.min(z0 + 1, ground.height() - 1);
+            final int top = (z0 * ground.width() + x0) * 3;
+            final int right = (x1 - x0) * 3;
+            final int down = (z1 - z0) * ground.width() * 3;
+            nx = normalComponent(normals, top, right, down, tx - x0, tz - z0);
+            ny = normalComponent(normals, top + 1, right, down, tx - x0, tz - z0);
+            nz = normalComponent(normals, top + 2, right, down, tx - x0, tz - z0);
+        }
+        final float invLen = invSqrt(nx * nx + ny * ny + nz * nz);
+        vertices.putFloat(nx * invLen);
+        vertices.putFloat(ny * invLen);
+        vertices.putFloat(nz * invLen);
+    }
+
+    private static float normalComponent(
+        final float[] values, final int i, final int right, final int down, final float x, final float z
+    ) {
+        final float top = values[i] + (values[i + right] - values[i]) * x;
+        final float bottom = values[i + down] + (values[i + down + right] - values[i + down]) * x;
+        return top + (bottom - top) * z;
     }
 
     private static float invSqrt(final float v) {

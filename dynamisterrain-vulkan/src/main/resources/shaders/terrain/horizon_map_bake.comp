@@ -27,7 +27,7 @@ void main() {
     if (texel.x >= textureWidth || texel.y >= textureHeight) return;
 
     vec2  uv0    = (vec2(texel) + 0.5) / vec2(textureWidth, textureHeight);
-    float h0     = texture(heightmapTex, uv0).r * heightScale;
+    float h0     = texture(heightmapTex, uv0).r;
 
     float maxAngles[8];
     for (int d = 0; d < 8; d++) {
@@ -38,7 +38,7 @@ void main() {
                 ivec2(0), ivec2(textureWidth-1, textureHeight-1));
             vec2 sampleUV = (vec2(sampleTexel) + 0.5)
                             / vec2(textureWidth, textureHeight);
-            float sh = texture(heightmapTex, sampleUV).r * heightScale;
+            float sh = texture(heightmapTex, sampleUV).r;
             float dist = float(step) * worldScale * DIAG_SCALE[d];
             float angle = atan(max(sh - h0, 0.0) / max(dist, 0.0001));
             maxElevAngle = max(maxElevAngle, angle);

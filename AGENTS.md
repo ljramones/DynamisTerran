@@ -11,12 +11,16 @@ As source code is added, keep a predictable layout:
 - `docs/` for architecture decisions, setup notes, and API docs
 
 ## Build, Test, and Development Commands
-No build system is committed yet (no `pom.xml` or `build.gradle`). Use these baseline checks:
+
+The root Maven reactor targets JDK 25.
+
+- `mvn test` runs all module tests.
+- `mvn -pl dynamisterrain-vulkan -am test` includes the landscape, collision and vertex-buffer acceptance tests.
 - `java -version`: verify local JDK matches `.java-version`.
 - `git status`: confirm a clean working tree before commits.
 - `find docs -type f`: list all tracked documentation files.
 
-When a build tool is introduced, document project-standard commands here (for example, `./mvnw test` or `./gradlew build`) and use wrapper scripts in CI.
+Use wrapper scripts in CI when a build wrapper is introduced.
 
 ## Coding Style & Naming Conventions
 This project targets Java 25.
@@ -29,12 +33,12 @@ This project targets Java 25.
 If formatting/lint tooling is added (such as Spotless or Checkstyle), treat it as required before merge.
 
 ## Testing Guidelines
-There is no test framework configured yet. As tests are introduced:
+
+Modules use JUnit Jupiter.
+
 - Place tests under `src/test/java`.
 - Name tests with `*Test` suffix (for example, `HeightMapServiceTest`).
 - Prefer deterministic unit tests; isolate filesystem/network dependencies.
-
-Document exact test commands in this file once build tooling is committed.
 
 ## Commit & Pull Request Guidelines
 Git history is not established yet, so use a clear starter convention:

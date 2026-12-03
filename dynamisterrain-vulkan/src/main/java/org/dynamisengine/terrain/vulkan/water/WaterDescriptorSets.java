@@ -1,13 +1,18 @@
 package org.dynamisengine.terrain.vulkan.water;
 
 import org.dynamisengine.terrain.api.descriptor.WaterDesc;
+import org.dynamisengine.terrain.api.descriptor.WaterMode;
 import org.dynamisengine.terrain.vulkan.GpuBuffer;
 import org.dynamisengine.terrain.vulkan.GpuMemoryOps;
 import org.dynamisengine.terrain.vulkan.InMemoryGpuMemoryOps;
+import org.dynamisengine.terrain.vulkan.TerrainGpuContext;
 import org.dynamisengine.terrain.vulkan.material.WeatherState;
 import org.dynamisengine.terrain.vulkan.material.WeatherUbo;
 
 public final class WaterDescriptorSets {
+    /** Set 0 bindings 4 (R8_UINT) and 5 (R32F) in the BOUNDED_LAKE shader variant. */
+    public record LakeBinding(long coverageImage, long groundImage, boolean hasWater) {}
+    private final LakeBinding[] lakeBindings;
     private final GpuMemoryOps memoryOps;
     private final long[][] descriptorSets;
     private final GpuBuffer[] waterUboBuffers;
@@ -26,6 +31,7 @@ public final class WaterDescriptorSets {
         this.waterUboBuffers = waterUboBuffers;
         this.weatherUboBuffers = weatherUboBuffers;
         this.aerialLuts = aerialLuts;
+        this.lakeBindings = new LakeBinding[waterUboBuffers.length];
     }
 
     public static WaterDescriptorSets create(
@@ -66,6 +72,23 @@ public final class WaterDescriptorSets {
     ) {
         final int frame = normalizeFrame(frameIndex);
         this.waterUboBuffers[frame].upload(WaterUbo.fromDesc(waterDesc, gameTime, terrainSizeX, terrainSizeZ).toBytes());
+        this.lakeBindings[frame] = null;
+    }
+
+    public void writeLakeTile(final TerrainGpuContext tile, final float foamDepthThreshold, final float gameTime, final int frameIndex) {
+        final var surface = tile.lakeSurface();
+        if (surface == null) {
+            throw new IllegalArgumentException("Upload a landscape with a bounded lake first");
+        }
+        final int frame = normalizeFrame(frameIndex);
+        final var desc = new WaterDesc(WaterMode.PLANAR, (float) surface.elevation(), foamDepthThreshold);
+        final var ubo = WaterUbo.fromDesc(desc, gameTime, tile.heightmapTexture().width() - 1, tile.heightmapTexture().height() - 1);
+        this.waterUboBuffers[frame].upload(ubo.toBytes(tile.originX(), tile.originZ()));
+        this.lakeBindings[frame] = new LakeBinding(surface.coverage().handle(), tile.heightmapTexture().handle(), surface.hasWater());
+    }
+
+    public LakeBinding lakeBinding(final int frameIndex) {
+        return this.lakeBindings[normalizeFrame(frameIndex)];
     }
 
     public void writeWeatherUbo(final WeatherState weather, final int frameIndex) {

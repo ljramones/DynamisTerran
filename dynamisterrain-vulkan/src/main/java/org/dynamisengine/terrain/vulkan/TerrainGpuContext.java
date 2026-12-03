@@ -2,20 +2,25 @@ package org.dynamisengine.terrain.vulkan;
 
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
-import org.dynamisengine.terrain.api.descriptor.HeightmapFormat;
 import org.dynamisengine.terrain.api.descriptor.SplatmapMode;
 import org.dynamisengine.terrain.api.descriptor.TerrainDescriptor;
 import org.dynamisengine.terrain.api.gpu.TerrainGpuResources;
 import org.dynamisengine.terrain.core.flow.FlowMapData;
 import org.dynamisengine.terrain.core.heightmap.HeightmapData;
+import org.dynamisengine.terrain.core.landscape.LandscapeTile;
+import org.dynamisengine.terrain.core.landscape.LakeWater;
 import org.dynamisengine.terrain.vulkan.internal.gpu.NoopTerrainGpuBackendAdapter;
 import org.dynamisengine.terrain.vulkan.internal.gpu.TerrainGpuBackendAdapter;
 
 public final class TerrainGpuContext {
     private final GpuMemoryOps memoryOps;
     private final TerrainGpuBackendAdapter gpuBackendAdapter;
+    private final float worldScale;
 
     private GpuImage2D heightmapTexture;
+    /** R8_UINT dry/shore/water samples. The ground image supplies sub-sample water depth. */
+    public record LakeSurface(GpuImage2D coverage, double elevation, boolean hasWater) {}
+    private LakeSurface lakeSurface;
     private GpuImage2D normalMapTexture;
     private GpuImage2D horizonMapTexture;
     private GpuImage2D flowMapTexture;
@@ -26,10 +31,15 @@ public final class TerrainGpuContext {
     private HeightmapData heightmapData;
     private FlowMapData flowMapData;
     private float[] normalData;
+    private long originX;
+    private long originZ;
 
-    private TerrainGpuContext(final GpuMemoryOps memoryOps, final TerrainGpuBackendAdapter gpuBackendAdapter) {
+    private TerrainGpuContext(
+        final GpuMemoryOps memoryOps, final TerrainGpuBackendAdapter gpuBackendAdapter, final float worldScale
+    ) {
         this.memoryOps = memoryOps;
         this.gpuBackendAdapter = gpuBackendAdapter;
+        this.worldScale = worldScale;
     }
 
     public static TerrainGpuContext allocate(final long device, final GpuMemoryOps memoryOps, final TerrainDescriptor descriptor) {
@@ -48,9 +58,8 @@ public final class TerrainGpuContext {
                 ? new NoopTerrainGpuBackendAdapter()
                 : gpuBackendAdapter;
 
-        final TerrainGpuContext ctx = new TerrainGpuContext(memoryOps, backendAdapter);
-        final int hmBpp = descriptor.heightmap().format() == HeightmapFormat.R16 ? 2 : 4;
-        ctx.heightmapTexture = memoryOps.createImage2D(width, height, hmBpp);
+        final TerrainGpuContext ctx = new TerrainGpuContext(memoryOps, backendAdapter, descriptor.worldScale());
+        ctx.heightmapTexture = memoryOps.createImage2D(width, height, Float.BYTES);
         ctx.normalMapTexture = memoryOps.createImage2D(width, height, 4);
         ctx.horizonMapTexture = memoryOps.createImage2D(width, height, 4);
         ctx.flowMapTexture = memoryOps.createImage2D(width, height, 4);
@@ -63,17 +72,76 @@ public final class TerrainGpuContext {
     }
 
     public void uploadHeightmap(final HeightmapData heightmap, final long commandBuffer) {
+        uploadGround(heightmap);
+        releaseLakeSurface();
+    }
+
+    private void uploadGround(final HeightmapData heightmap) {
+        // The runtime texture is R32F in metres for every source encoding, including edited R16.
+        this.heightmapTexture.upload(floatsToBytes(heightmap.pixels()));
         this.heightmapData = heightmap;
-        if (heightmap.format() == HeightmapFormat.R16) {
-            final ByteBuffer bb = ByteBuffer.allocate(heightmap.width() * heightmap.height() * 2).order(ByteOrder.LITTLE_ENDIAN);
-            for (float v : heightmap.pixels()) {
-                final int u = (int) Math.max(0, Math.min(65535, Math.round(v / Math.max(0.0001f, maxValue(heightmap.pixels())) * 65535f)));
-                bb.putShort((short) (u & 0xFFFF));
-            }
-            this.heightmapTexture.upload(bb.array());
-        } else {
-            this.heightmapTexture.upload(floatsToBytes(heightmap.pixels()));
+        this.normalData = null;
+        this.originX = 0;
+        this.originZ = 0;
+    }
+
+    /** Uploads a one-metre tile, including normals derived from the edited neighbouring ground. */
+    public void uploadLandscapeTile(final LandscapeTile tile, final long commandBuffer) {
+        if (this.worldScale != 1f) {
+            throw new IllegalArgumentException("Recipe version 1 requires one-metre sample spacing");
         }
+        if (tile.width() != this.heightmapTexture.width() || tile.height() != this.heightmapTexture.height()) {
+            throw new IllegalArgumentException("Landscape window must match the allocated tile dimensions");
+        }
+        uploadGround(tile.copyHeightmap());
+        uploadNormalMap(tile.normals(), commandBuffer);
+        this.originX = tile.firstX();
+        this.originZ = tile.firstZ();
+        if (tile.lake().isPresent()) {
+            uploadLakeSurface(tile, tile.lake().orElseThrow());
+        } else {
+            releaseLakeSurface();
+        }
+    }
+
+    private void uploadLakeSurface(final LandscapeTile tile, final LakeWater water) {
+        final byte[] cover = new byte[tile.width() * tile.height()];
+        boolean hasWater = false;
+        for (int z = 0; z < tile.height(); z++) {
+            for (int x = 0; x < tile.width(); x++) {
+                final byte sample = water.coverAt(tile.firstX() + x, tile.firstZ() + z);
+                cover[z * tile.width() + x] = sample;
+                hasWater |= sample == LakeWater.WATER;
+            }
+        }
+        final GpuImage2D image = this.lakeSurface == null ? this.memoryOps.createImage2D(tile.width(), tile.height(), 1)
+            : this.lakeSurface.coverage();
+        image.upload(cover);
+        this.lakeSurface = new LakeSurface(image, water.level(), hasWater);
+    }
+
+    /** Null for existing descriptor and hills-only tiles. */
+    public LakeSurface lakeSurface() {
+        return this.lakeSurface;
+    }
+
+    private void releaseLakeSurface() {
+        if (this.lakeSurface != null) {
+            this.memoryOps.destroyImage(this.lakeSurface.coverage());
+            this.lakeSurface = null;
+        }
+    }
+
+    public long originX() {
+        return this.originX;
+    }
+
+    public long originZ() {
+        return this.originZ;
+    }
+
+    public float worldScale() {
+        return this.worldScale;
     }
 
     public void uploadFlowMap(final FlowMapData flowMap, final long commandBuffer) {
@@ -82,15 +150,19 @@ public final class TerrainGpuContext {
     }
 
     public void uploadNormalMap(final float[] normals, final long commandBuffer) {
-        this.normalData = normals.clone();
+        if (normals.length != (long) this.normalMapTexture.width() * this.normalMapTexture.height() * 3) {
+            throw new IllegalArgumentException("Expected one XYZ normal per terrain sample");
+        }
         final ByteBuffer bb = ByteBuffer.allocate((normals.length / 3) * 4).order(ByteOrder.LITTLE_ENDIAN);
         for (int i = 0; i < normals.length; i += 3) {
             short nx = (short) Math.round(clamp(normals[i], -1f, 1f) * 32767f);
-            short ny = (short) Math.round(clamp(normals[i + 1], -1f, 1f) * 32767f);
+            // Ground normals point upwards. Store both signed horizontal components in RG16_SNORM.
+            short nz = (short) Math.round(clamp(normals[i + 2], -1f, 1f) * 32767f);
             bb.putShort(nx);
-            bb.putShort(ny);
+            bb.putShort(nz);
         }
         this.normalMapTexture.upload(bb.array());
+        this.normalData = normals.clone();
     }
 
     public void uploadSplatmap(final byte[] splatmap0Data, final byte[] splatmap1Data, final long commandBuffer) {
@@ -119,6 +191,10 @@ public final class TerrainGpuContext {
         return this.heightmapTexture;
     }
 
+    public GpuImage2D normalMapTexture() {
+        return this.normalMapTexture;
+    }
+
     public GpuImage2D horizonMapTexture() {
         return this.horizonMapTexture;
     }
@@ -136,6 +212,7 @@ public final class TerrainGpuContext {
     }
 
     public void destroy() {
+        releaseLakeSurface();
         if (this.heightmapTexture != null) {
             this.memoryOps.destroyImage(this.heightmapTexture);
         }
@@ -176,14 +253,6 @@ public final class TerrainGpuContext {
 
     private static float clamp(final float v, final float min, final float max) {
         return Math.max(min, Math.min(max, v));
-    }
-
-    private static float maxValue(final float[] data) {
-        float max = 0f;
-        for (float v : data) {
-            max = Math.max(max, v);
-        }
-        return max;
     }
 
     private static long handle(final GpuImage2D image) {

@@ -34,6 +34,10 @@ public record WaterUbo(
     }
 
     public byte[] toBytes() {
+        return toBytes(0f, 0f);
+    }
+
+    byte[] toBytes(final float tileX, final float tileZ) {
         final ByteBuffer bb = ByteBuffer.allocate(SIZE_BYTES).order(ByteOrder.LITTLE_ENDIAN);
         bb.putFloat(this.waterElevation);
         bb.putFloat(this.foamDepthThreshold);
@@ -42,11 +46,11 @@ public record WaterUbo(
         bb.putFloat(this.shallowColor.x());
         bb.putFloat(this.shallowColor.y());
         bb.putFloat(this.shallowColor.z());
-        bb.putFloat(0f);
+        bb.putFloat(tileX);
         bb.putFloat(this.deepColor.x());
         bb.putFloat(this.deepColor.y());
         bb.putFloat(this.deepColor.z());
-        bb.putFloat(0f);
+        bb.putFloat(tileZ);
         bb.putFloat(this.gameTime);
         bb.putFloat(this.terrainSizeX);
         bb.putFloat(this.terrainSizeZ);

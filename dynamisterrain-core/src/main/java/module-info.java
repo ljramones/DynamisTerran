@@ -1,6 +1,7 @@
 module org.dynamisengine.terrain.core {
     requires org.dynamisengine.terrain.api;
     requires org.dynamisengine.vectrix;
+    requires com.cognitivedynamics.noisegen;
 
     exports org.dynamisengine.terrain.core;
     exports org.dynamisengine.terrain.core.heightmap;
@@ -10,4 +11,5 @@ module org.dynamisengine.terrain.core {
     exports org.dynamisengine.terrain.core.material;
     exports org.dynamisengine.terrain.core.procedural;
     exports org.dynamisengine.terrain.core.builder;
+    exports org.dynamisengine.terrain.core.landscape;
 }

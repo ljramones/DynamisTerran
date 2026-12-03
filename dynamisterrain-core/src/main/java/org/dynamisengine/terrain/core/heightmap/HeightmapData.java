@@ -3,11 +3,13 @@ package org.dynamisengine.terrain.core.heightmap;
 import java.util.Arrays;
 import org.dynamisengine.terrain.api.descriptor.HeightmapFormat;
 
+/** Row-major ground elevations in metres. The format identifies the input encoding. */
 public final class HeightmapData {
     private final float[] pixels;
     private final int width;
     private final int height;
     private final HeightmapFormat format;
+    private long revision;
 
     private HeightmapData(final float[] pixels, final int width, final int height, final HeightmapFormat format) {
         if (pixels == null) {
@@ -61,10 +63,20 @@ public final class HeightmapData {
 
     public void setPixel(final int x, final int z, final float v) {
         this.pixels[index(clampX(x), clampZ(z))] = v;
+        markModified();
     }
 
+    /** Live elevation buffer. Call {@link #markModified()} after writing to it directly. */
     public float[] pixels() {
         return this.pixels;
+    }
+
+    public void markModified() {
+        this.revision++;
+    }
+
+    public long revision() {
+        return this.revision;
     }
 
     public int width() {

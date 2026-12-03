@@ -8,6 +8,7 @@ import org.dynamisengine.terrain.vulkan.TerrainGpuContext;
 
 public final class TerrainMaterialDescriptorSets {
     private final GpuMemoryOps memoryOps;
+    private final TerrainGpuContext terrain;
     private final TerrainMaterialAtlas atlas;
     private final GpuBuffer[] terrainUboBuffers;
     private final GpuBuffer[] weatherUboBuffers;
@@ -16,6 +17,7 @@ public final class TerrainMaterialDescriptorSets {
 
     private TerrainMaterialDescriptorSets(
         final GpuMemoryOps memoryOps,
+        final TerrainGpuContext terrain,
         final TerrainMaterialAtlas atlas,
         final GpuBuffer[] terrainUboBuffers,
         final GpuBuffer[] weatherUboBuffers,
@@ -23,6 +25,7 @@ public final class TerrainMaterialDescriptorSets {
         final long[] aerialLutByFrame
     ) {
         this.memoryOps = memoryOps;
+        this.terrain = terrain;
         this.atlas = atlas;
         this.terrainUboBuffers = terrainUboBuffers;
         this.weatherUboBuffers = weatherUboBuffers;
@@ -56,7 +59,13 @@ public final class TerrainMaterialDescriptorSets {
             }
         }
 
-        return new TerrainMaterialDescriptorSets(memoryOps, atlas, terrainBuffers, weatherBuffers, handles, aerialByFrame);
+        return new TerrainMaterialDescriptorSets(memoryOps, ctx, atlas, terrainBuffers, weatherBuffers, handles, aerialByFrame);
+    }
+
+    /** Set 0 binding 4 for bounded-lake shore materials, or zero for the ordinary terrain shader. */
+    public long lakeCoverageImage() {
+        final var lake = this.terrain == null ? null : this.terrain.lakeSurface();
+        return lake == null ? 0L : lake.coverage().handle();
     }
 
     public void writeWeatherUbo(

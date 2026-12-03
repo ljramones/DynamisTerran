@@ -40,6 +40,11 @@
     </dependency>
     <dependency>
       <groupId>org.dynamisengine.terrain</groupId>
+      <artifactId>dynamisterrain-physics</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.dynamisengine.terrain</groupId>
       <artifactId>dynamisterrain-test</artifactId>
       <scope>test</scope>
     </dependency>

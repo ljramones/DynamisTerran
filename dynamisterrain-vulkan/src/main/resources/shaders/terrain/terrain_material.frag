@@ -13,6 +13,9 @@ layout(location=2) out vec4 outORM;
 layout(set=0, binding=1) uniform sampler2D normalMapTex;
 layout(set=0, binding=2) uniform sampler2D horizonMapTex;
 layout(set=0, binding=3) uniform sampler2D flowMapTex;
+#ifdef BOUNDED_LAKE
+layout(set=0, binding=4) uniform usampler2D lakeCover;
+#endif
 layout(set=1, binding=0) uniform sampler2D splatmap0Tex;
 layout(set=1, binding=1) uniform sampler2D splatmap1Tex;
 layout(set=2, binding=0) uniform sampler3D aerialPerspectiveLut;
@@ -102,6 +105,11 @@ void main() {
     albedo.rgb *= wetDarken;
 
     float wick = wickFactor(inWorldPos.y) * wetness;
+#ifdef BOUNDED_LAKE
+    ivec2 last = textureSize(lakeCover, 0) - 1;
+    ivec2 texel = ivec2(round(clamp(uv, 0.0, 1.0) * vec2(last)));
+    wick = texelFetch(lakeCover, texel, 0).r == 0u ? 0.0 : 1.0;
+#endif
     albedo.rgb *= (1.0 - wick * 0.4);
 
     float sunAzimuth = atan(sunDirection.x, sunDirection.z) + 3.14159265;

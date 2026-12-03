@@ -14,6 +14,7 @@ public final class HeightmapOps {
     private HeightmapOps() {
     }
 
+    /** Decodes little-endian R16 UNORM using its full-scale elevation, or R32F directly in metres. */
     public static HeightmapData load(
         final Path path,
         final HeightmapFormat format,
@@ -48,12 +49,20 @@ public final class HeightmapOps {
         return HeightmapData.ofR32F(raw, width, height);
     }
 
+    /** Compatibility overload. The input scale has already been applied when the surface is created. */
     public static float heightAt(
         final HeightmapData hm,
         final float worldX,
         final float worldZ,
         final float worldScale,
         final float heightScale
+    ) {
+        return heightAt(hm, worldX, worldZ, worldScale);
+    }
+
+    /** Bilinear elevation in metres, at a position relative to this heightmap's origin. */
+    public static float heightAt(
+        final HeightmapData hm, final float worldX, final float worldZ, final float worldScale
     ) {
         final float texelX = worldX / worldScale;
         final float texelZ = worldZ / worldScale;
@@ -80,6 +89,10 @@ public final class HeightmapOps {
     }
 
     public static float[] generateNormals(final HeightmapData hm, final float worldScale, final float heightScale) {
+        return generateNormals(hm, worldScale);
+    }
+
+    public static float[] generateNormals(final HeightmapData hm, final float worldScale) {
         final int width = hm.width();
         final int height = hm.height();
         final float[] out = new float[width * height * 3];

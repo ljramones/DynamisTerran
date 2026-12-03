@@ -26,6 +26,10 @@ public final class WaterRenderPass {
         if (descriptorSets == null || descriptorSets.descriptorSet(0, frameIndex) == 0L) {
             return;
         }
+        final var lake = descriptorSets.lakeBinding(frameIndex);
+        if (lake != null && !lake.hasWater()) {
+            return;
+        }
         this.recordedCalls++;
     }
 

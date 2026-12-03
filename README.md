@@ -2,6 +2,8 @@
 
 **Physically-based terrain, foliage, and world-surface library for the Dynamis engine ecosystem.**
 
+The generator roadmap covers the first playable wooded lake, connected regions, streaming and persistence, landscape evolution, and geospatial worlds. [Terrain generator roadmap](docs/terrain-generator-roadmap.md)
+
 Bruneton atmosphere-integrated heightmap terrain with CDLOD geometry, compute-based tessellation with silhouette correction, horizon-mapped self-shadowing, 16-layer virtual PBR material system, GPU-driven seed-deterministic foliage scatter, planar water with shoreline foam and capillary wicking, spline road mesh generation, chunked heightmap collision, and full DynamisSky weather integration. Vulkan compute pipeline throughout.
 
 ---
@@ -15,7 +17,7 @@ Bruneton atmosphere-integrated heightmap terrain with CDLOD geometry, compute-ba
 - CDLOD (Continuous Distance-Dependent LOD) — no popping, smooth transitions, crack-free patch stitching
 - Compute-based tessellation (MoltenVK-safe) with optional hull/domain fast path for desktop Vulkan
 - Silhouette-aware tessellation correction — terrain profile matches displacement at horizon edges
-- Procedural heightmap generation — FastNoise fractal + hydraulic erosion + thermal erosion + height stamps
+- Seeded procedural heightmaps with erosion and stamps, plus opt-in rolling hills from FastNoiseLite Nouveau
 
 **Materials**
 - 4-layer, 8-layer, and 16-layer virtual PBR material system
@@ -375,6 +377,8 @@ The flow map feeds the scatter rule engine (density modulation), the auto-splatm
 
 ## Procedural Heightmap
 
+For hills spanning multiple tiles, `LandscapeBuilder` accepts hill spacing, relief and blend distance in metres. Add a lake by finding a basin on existing ground or shaping one within cut and fill limits. The two-tile CPU example shows how raising the water moves the shoreline up to the lowest outlet. [Landscape builder roadmap and runnable preview](docs/landscape-builder-roadmap.md#bounded-lake-results)
+
 ```java
 HeightmapData hm = ProceduralHeightmapGenerator.generate(
     ProceduralDesc.builder()
@@ -471,7 +475,7 @@ mvn test
 | Vectrix | 1.10.10 | Math (Vector3f, Matrix4f, SIMD ops) |
 | MeshForge | 1.1.0 | Road mesh generation, foliage LOD prep |
 | LWJGL | 3.4.1 | Vulkan bindings |
-| FastNoiseLiteNouveau | bundled | Heightmap procedural generation |
+| FastNoiseLite Nouveau | 1.3.0 | CPU fields for opt-in landscape recipes |
 | JUnit Jupiter | 5.10.2 | Test framework |
 | JMH | 1.37 | Benchmarks |
 

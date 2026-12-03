@@ -40,18 +40,19 @@ public final class CdlodSelectionPass {
                 ctx.heightmapData(),
                 cx,
                 cz,
-                1.0f,
-                1.0f
+                ctx.worldScale()
             );
             final float radius = (float) Math.sqrt((patch.worldWidth() * 0.5f) * (patch.worldWidth() * 0.5f)
                 + (patch.worldDepth() * 0.5f) * (patch.worldDepth() * 0.5f)
                 + (Math.max(1.0f, patch.maxHeight() - patch.minHeight()) * Math.max(1.0f, patch.maxHeight() - patch.minHeight())));
 
-            if (frustumCull(ubo.frustumPlanes(), cx, cy, cz, radius)) {
+            final float worldX = (float) (ctx.originX() + (double) cx);
+            final float worldZ = (float) (ctx.originZ() + (double) cz);
+            if (frustumCull(ubo.frustumPlanes(), worldX, cy, worldZ, radius)) {
                 continue;
             }
 
-            final float dist = distance(ubo.cameraPos(), new Vector3f(cx, cy, cz));
+            final float dist = distance(ubo.cameraPos(), new Vector3f(worldX, cy, worldZ));
             final float lodSwitchDist = Math.max(patch.worldWidth(), patch.worldDepth()) * (1 << patch.lodLevel());
             final float mStart = lodSwitchDist * ubo.morphStart();
             final float mEnd = lodSwitchDist * ubo.morphEnd();

@@ -36,6 +36,13 @@ layout(set=0, binding=5) uniform CdlodTessellationUBO {
     float pad;
 };
 
+// Height texels are centred on integer terrain samples and store world metres.
+float elevation(vec2 position) {
+    vec2 size = vec2(texWidth, texHeight);
+    vec2 texel = clamp(position / worldScale, vec2(0.0), size - 1.0);
+    return textureLod(heightmapTex, (texel + 0.5) / size, 0.0).r;
+}
+
 void main() {
     uint patchIdx = gl_GlobalInvocationID.z;
     uint localX   = gl_GlobalInvocationID.x;
@@ -43,29 +50,26 @@ void main() {
 
     if (localX >= uint(patchSize) || localZ >= uint(patchSize)) return;
 
-    CdlodPatch patch = visible[patchIdx];
+    CdlodPatch terrainPatch = visible[patchIdx];
     float morph = morphFactors[patchIdx];
 
-    float step = patch.patchSize / float(patchSize - 1);
-    float wx = patch.worldX + float(localX) * step;
-    float wz = patch.worldZ + float(localZ) * step;
+    float step = terrainPatch.patchSize / float(patchSize - 1);
+    float wx = terrainPatch.worldX + float(localX) * step;
+    float wz = terrainPatch.worldZ + float(localZ) * step;
 
     vec2 uv = vec2(wx / terrainSizeX, wz / terrainSizeZ);
-    float h = texture(heightmapTex, uv).r * heightScale;
+    float h = elevation(vec2(wx, wz));
 
     float coarserStep = step * 2.0;
     float snapX = floor(wx / coarserStep) * coarserStep;
     float snapZ = floor(wz / coarserStep) * coarserStep;
-    vec2  snapUV = vec2(snapX / terrainSizeX, snapZ / terrainSizeZ);
-    float snapH  = texture(heightmapTex, snapUV).r * heightScale;
+    float snapH  = elevation(vec2(snapX, snapZ));
     h = mix(h, snapH, morph);
 
-    float texStepU = 1.0 / float(texWidth);
-    float texStepV = 1.0 / float(texHeight);
-    float hL = texture(heightmapTex, uv + vec2(-texStepU, 0)).r * heightScale;
-    float hR = texture(heightmapTex, uv + vec2( texStepU, 0)).r * heightScale;
-    float hD = texture(heightmapTex, uv + vec2(0, -texStepV)).r * heightScale;
-    float hU = texture(heightmapTex, uv + vec2(0,  texStepV)).r * heightScale;
+    float hL = elevation(vec2(wx - worldScale, wz));
+    float hR = elevation(vec2(wx + worldScale, wz));
+    float hD = elevation(vec2(wx, wz - worldScale));
+    float hU = elevation(vec2(wx, wz + worldScale));
     vec3 n = normalize(vec3(hL - hR, 2.0 * worldScale, hD - hU));
 
     uint vertIdx = patchIdx * uint(patchSize * patchSize)
