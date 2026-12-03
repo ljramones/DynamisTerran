@@ -15,6 +15,27 @@ import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import static org.junit.jupiter.api.Assertions.*;
 
 class TerrainGpuImageTest {
+    @Test void failedTileInitializationReleasesEveryPreviouslyAllocatedImage() {
+        var descriptor = TerrainDescriptorBuilder.create().id("rollback")
+                .heightmap(new HeightmapDesc(HeightmapFormat.R32F, "", 4, 4)).build();
+        var allocated = new HashSet<GpuImage2D>();
+        var delegate = new InMemoryGpuMemoryOps();
+        var failing = new GpuMemoryOps() {
+            public GpuImage2D createImage2D(int w, int h, int bytes) {
+                var image = delegate.createImage2D(w, h, bytes);
+                allocated.add(image);
+                return image;
+            }
+            public GpuBuffer createBuffer(int size) { return delegate.createBuffer(size); }
+            public long createSampler() { throw new IllegalStateException("Injected sampler allocation failure"); }
+            public void destroyImage(GpuImage2D image) { assertTrue(allocated.remove(image)); }
+            public void destroyBuffer(GpuBuffer buffer) { delegate.destroyBuffer(buffer); }
+            public void destroySampler(long sampler) { fail("Failed sampler must not be destroyed"); }
+        };
+        assertThrows(IllegalStateException.class, () -> TerrainGpuContext.allocate(0, failing, descriptor));
+        assertTrue(allocated.isEmpty());
+    }
+
     @Test @EnabledIfSystemProperty(named = "compute.vulkan.required", matches = "true")
     void uploadsIndependentTilesAndRetiresAfterTheRendererSubmission() {
         var descriptor = TerrainDescriptorBuilder.create().id("hardware")
@@ -64,6 +85,10 @@ class TerrainGpuImageTest {
                         ByteBuffer.wrap(readback.bytes()).order(ByteOrder.LITTLE_ENDIAN).asFloatBuffer().get(values);
                         assertArrayEquals(first.copyHeightmap().pixels(), values);
                     }
+                }
+                try (var lastDraw = b.retainForDraw()) {
+                    TerrainHeightDraw.verify(renderer.interop().nativeDevice(), b.toGpuResources(),
+                            second.copyHeightmap().pixels()[0], b::destroy);
                 }
             } finally { a.destroy(); b.destroy(); }
         }
