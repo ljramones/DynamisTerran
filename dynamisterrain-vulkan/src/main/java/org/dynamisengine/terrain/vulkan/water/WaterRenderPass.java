@@ -1,6 +1,6 @@
 package org.dynamisengine.terrain.vulkan.water;
 
-import org.dynamisengine.terrain.core.lod.Matrix4f;
+import org.dynamisengine.vectrix.core.Matrix4fc;
 import org.dynamisengine.terrain.vulkan.GpuMemoryOps;
 
 public final class WaterRenderPass {
@@ -19,8 +19,8 @@ public final class WaterRenderPass {
     public void record(
         final long commandBuffer,
         final WaterDescriptorSets descriptorSets,
-        final Matrix4f invViewProj,
-        final Matrix4f viewProj,
+        final Matrix4fc invViewProj,
+        final Matrix4fc viewProj,
         final int frameIndex
     ) {
         if (descriptorSets == null || descriptorSets.descriptorSet(0, frameIndex) == 0L) {

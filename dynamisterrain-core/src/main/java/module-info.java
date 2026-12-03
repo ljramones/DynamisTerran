@@ -1,6 +1,6 @@
 module org.dynamisengine.terrain.core {
     requires org.dynamisengine.terrain.api;
-    requires org.dynamisengine.vectrix;
+    requires transitive org.dynamisengine.vectrix;
     requires com.cognitivedynamics.noisegen;
 
     exports org.dynamisengine.terrain.core;

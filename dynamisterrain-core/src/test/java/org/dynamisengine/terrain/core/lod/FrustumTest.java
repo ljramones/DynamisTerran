@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.dynamisengine.terrain.api.state.Vector3f;
+import org.dynamisengine.vectrix.core.Matrix4f;
 import org.junit.jupiter.api.Test;
 
 class FrustumTest {
@@ -95,7 +96,7 @@ class FrustumTest {
 
     @Test
     void frustumFromIdentityMatrix() {
-        final Frustum frustum = Frustum.fromViewProjection(Matrix4f.identity());
+        final Frustum frustum = Frustum.fromViewProjection(new Matrix4f());
         // Identity clip space: x,y,z in [-1,1]. Points inside should intersect.
         assertTrue(frustum.intersectsAabb(new Vector3f(-0.5f, -0.5f, -0.5f), new Vector3f(0.5f, 0.5f, 0.5f)));
         // Points far outside should not intersect.
@@ -105,12 +106,10 @@ class FrustumTest {
     @Test
     void frustumFromPerspectiveLookAtCombination() {
         final float fov = (float) Math.toRadians(90.0);
-        final Matrix4f proj = Matrix4f.perspective(fov, 1.0f, 0.1f, 100f);
-        final Matrix4f view = Matrix4f.lookAt(
-            new Vector3f(0f, 0f, 0f),
-            new Vector3f(0f, 0f, -1f),
-            new Vector3f(0f, 1f, 0f));
-        final Matrix4f viewProj = Matrix4f.multiply(proj, view);
+        final Matrix4f proj = new Matrix4f().setPerspective(fov, 1.0f, 0.1f, 100f);
+        final Matrix4f view = new Matrix4f().setLookAt(
+            0f, 0f, 0f, 0f, 0f, -1f, 0f, 1f, 0f);
+        final Matrix4f viewProj = proj.mul(view);
         final Frustum frustum = Frustum.fromViewProjection(viewProj);
 
         // Point directly in front of camera, within frustum

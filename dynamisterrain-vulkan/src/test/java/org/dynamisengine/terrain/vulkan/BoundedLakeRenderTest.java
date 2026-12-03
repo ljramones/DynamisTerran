@@ -17,7 +17,7 @@ import org.dynamisengine.terrain.core.landscape.LakeWater;
 import org.dynamisengine.terrain.core.landscape.LandscapeBuilder;
 import org.dynamisengine.terrain.core.landscape.LandscapeLake;
 import org.dynamisengine.terrain.core.landscape.LandscapeRecipe;
-import org.dynamisengine.terrain.core.lod.Matrix4f;
+import org.dynamisengine.vectrix.core.Matrix4f;
 import org.dynamisengine.terrain.vulkan.material.TerrainMaterialDescriptorSets;
 import org.dynamisengine.terrain.vulkan.water.WaterDescriptorSets;
 import org.dynamisengine.terrain.vulkan.water.WaterRenderPass;
@@ -69,7 +69,7 @@ class BoundedLakeRenderTest {
             assertEquals(-24f, ubo.getFloat(44));
             assertEquals(8f, ubo.getFloat(52));
             assertEquals(8f, ubo.getFloat(56));
-            var matrix = Matrix4f.identity();
+            var matrix = new Matrix4f();
             pass.record(0, sets, matrix, matrix, 0);
             pass.record(0, sets, matrix, matrix, 1);
             assertEquals(1, pass.recordedCalls());

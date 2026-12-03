@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.dynamisengine.terrain.api.descriptor.WaterDesc;
 import org.dynamisengine.terrain.api.descriptor.WaterMode;
-import org.dynamisengine.terrain.core.lod.Matrix4f;
+import org.dynamisengine.vectrix.core.Matrix4f;
 import org.dynamisengine.terrain.vulkan.material.WeatherState;
 import org.dynamisengine.terrain.vulkan.water.WaterDescriptorSets;
 import org.dynamisengine.terrain.vulkan.water.WaterRenderPass;
@@ -47,7 +47,7 @@ class WaterParityTest {
         final WaterDescriptorSets sets = WaterDescriptorSets.create(1L, 11L, 12L, 13L, 14L, 15L, 16L, 2);
         final WaterRenderPass pass = WaterRenderPass.create(1L, 2L, new InMemoryGpuMemoryOps());
 
-        assertDoesNotThrow(() -> pass.record(1L, sets, Matrix4f.identity(), Matrix4f.identity(), 0));
+        assertDoesNotThrow(() -> pass.record(1L, sets, new Matrix4f(), new Matrix4f(), 0));
         assertTrue(pass.recordedCalls() >= 1);
 
         pass.destroy();

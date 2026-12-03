@@ -1,7 +1,16 @@
 package org.dynamisengine.terrain.meshforge.road;
 
-import java.util.ArrayList;
 import java.util.List;
+import org.dynamisengine.meshforge.api.Meshes;
+import org.dynamisengine.meshforge.api.Packers;
+import org.dynamisengine.meshforge.api.Pipelines;
+import org.dynamisengine.meshforge.core.attr.AttributeSemantic;
+import org.dynamisengine.meshforge.core.attr.VertexFormat;
+import org.dynamisengine.meshforge.core.attr.VertexSchema;
+import org.dynamisengine.meshforge.core.topology.Topology;
+import org.dynamisengine.meshforge.pack.packer.MeshPacker;
+import org.dynamisengine.meshforge.runtime.MeshForgeGpuBridge;
+import org.dynamisengine.meshforge.runtime.RuntimeGeometryPayload;
 import org.dynamisengine.terrain.api.descriptor.RoadDesc;
 import org.dynamisengine.terrain.api.state.Vector3f;
 import org.dynamisengine.terrain.core.heightmap.HeightmapData;
@@ -35,40 +44,8 @@ public final class RoadMeshGenerator {
         final List<Vector3f> controlPoints
     ) {
         final List<SplinePoint> samples = SplineSampler.sample(controlPoints, 1.0f);
-        final List<Float> verts = new ArrayList<>();
-        final List<Integer> idx = new ArrayList<>();
-
         final float half = Math.max(road.width() * 0.5f, 0.1f);
-
-        for (int i = 0; i < samples.size(); i++) {
-            final SplinePoint p = samples.get(i);
-            final Vector3f t = p.tangent();
-            final Vector3f right = normalize(new Vector3f(t.z(), 0f, -t.x()));
-            final float cx = p.position().x();
-            final float cz = p.position().z();
-            final float cy = HeightmapOps.heightAt(heightmap, cx, cz, worldScale, heightScale);
-
-            final float lx = cx - right.x() * half;
-            final float lz = cz - right.z() * half;
-            final float ly = HeightmapOps.heightAt(heightmap, lx, lz, worldScale, heightScale);
-
-            final float rx = cx + right.x() * half;
-            final float rz = cz + right.z() * half;
-            final float ry = HeightmapOps.heightAt(heightmap, rx, rz, worldScale, heightScale);
-
-            putVertex(verts, lx, ly, lz, 0f, 1f, 0f, 0f, p.arcLength() / Math.max(1f, road.width()));
-            putVertex(verts, rx, ry, rz, 0f, 1f, 0f, 1f, p.arcLength() / Math.max(1f, road.width()));
-
-            if (i > 0) {
-                final int b = i * 2;
-                idx.add(b - 2);
-                idx.add(b - 1);
-                idx.add(b);
-                idx.add(b);
-                idx.add(b - 1);
-                idx.add(b + 1);
-            }
-        }
+        final var payload = buildRoad(samples, road, half, heightmap, worldScale, heightScale);
 
         final int maskW = heightmap.width();
         final int maskH = heightmap.height();
@@ -92,36 +69,47 @@ public final class RoadMeshGenerator {
             }
         }
 
-        return new GeneratedRoad(
-            toFloatArray(verts),
-            toIntArray(idx),
-            verts.size() / 8,
-            idx.size(),
-            splat,
-            maskW,
-            maskH
-        );
+        return new GeneratedRoad(payload, splat, maskW, maskH);
     }
 
-    private static void putVertex(
-        final List<Float> verts,
-        final float x,
-        final float y,
-        final float z,
-        final float nx,
-        final float ny,
-        final float nz,
-        final float u,
-        final float v
-    ) {
-        verts.add(x);
-        verts.add(y);
-        verts.add(z);
-        verts.add(nx);
-        verts.add(ny);
-        verts.add(nz);
-        verts.add(u);
-        verts.add(v);
+    private static RuntimeGeometryPayload buildRoad(List<SplinePoint> samples, RoadDesc road, float half,
+                                                    HeightmapData heightmap, float worldScale, float heightScale) {
+        final var schema = VertexSchema.builder()
+            .add(AttributeSemantic.POSITION, 0, VertexFormat.F32x3)
+            .add(AttributeSemantic.UV, 0, VertexFormat.F32x2)
+            .build();
+        final var builder = Meshes.builder(Topology.TRIANGLES).schema(schema);
+        for (int i = 0; i < samples.size(); i++) {
+            final SplinePoint p = samples.get(i);
+            final Vector3f t = p.tangent();
+            final Vector3f right = normalize(new Vector3f(t.z(), 0f, -t.x()));
+            final float cx = p.position().x();
+            final float cz = p.position().z();
+
+            final float lx = cx - right.x() * half;
+            final float lz = cz - right.z() * half;
+            final float ly = HeightmapOps.heightAt(heightmap, lx, lz, worldScale, heightScale);
+
+            final float rx = cx + right.x() * half;
+            final float rz = cz + right.z() * half;
+            final float ry = HeightmapOps.heightAt(heightmap, rx, rz, worldScale, heightScale);
+
+            builder.vertex(lx, ly, lz).vertex(rx, ry, rz);
+            if (i > 0) {
+                final int b = i * 2;
+                // Wind the draped surface upwards so generated normals face out of the terrain.
+                builder.triangle(b - 2, b, b - 1).triangle(b, b + 1, b - 1);
+            }
+        }
+        final var mesh = builder.build();
+        final var uv = mesh.attribute(AttributeSemantic.UV, 0);
+        for (int i = 0; i < samples.size(); i++) {
+            final float v = samples.get(i).arcLength() / Math.max(1f, road.width());
+            uv.set2f(2 * i, 0f, v);
+            uv.set2f(2 * i + 1, 1f, v);
+        }
+        final var processed = Pipelines.realtime(mesh);
+        return MeshForgeGpuBridge.payloadFromPackedMesh(MeshPacker.pack(processed, Packers.realtime()));
     }
 
     private static Vector3f normalize(final Vector3f v) {
@@ -130,22 +118,6 @@ public final class RoadMeshGenerator {
             return new Vector3f(1f, 0f, 0f);
         }
         return new Vector3f(v.x() / len, v.y() / len, v.z() / len);
-    }
-
-    private static float[] toFloatArray(final List<Float> src) {
-        final float[] out = new float[src.size()];
-        for (int i = 0; i < src.size(); i++) {
-            out[i] = src.get(i);
-        }
-        return out;
-    }
-
-    private static int[] toIntArray(final List<Integer> src) {
-        final int[] out = new int[src.size()];
-        for (int i = 0; i < src.size(); i++) {
-            out[i] = src.get(i);
-        }
-        return out;
     }
 
     private static float clamp(final float v, final float min, final float max) {
