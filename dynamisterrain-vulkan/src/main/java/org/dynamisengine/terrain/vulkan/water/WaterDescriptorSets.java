@@ -67,16 +67,24 @@ public final class WaterDescriptorSets {
         final GpuBuffer[] weather = new GpuBuffer[frames];
         final long[] aerial = new long[frames];
 
-        for (int i = 0; i < frames; i++) {
-            sets[i][0] = (long) ((i + 1) * 2000 + 0);
-            sets[i][1] = (long) ((i + 1) * 2000 + 1);
-            water[i] = memoryOps.createBuffer(WaterUbo.SIZE_BYTES);
-            weather[i] = memoryOps.createBuffer(WeatherUbo.SIZE_BYTES);
-            water[i].upload(new byte[WaterUbo.SIZE_BYTES]);
-            weather[i].upload(WeatherUbo.fromState(WeatherState.CLEAR).toBytes());
-            aerial[i] = aerialPerspectiveLut;
+        try {
+            for (int i = 0; i < frames; i++) {
+                sets[i][0] = (long) ((i + 1) * 2000 + 0);
+                sets[i][1] = (long) ((i + 1) * 2000 + 1);
+                water[i] = memoryOps.createBuffer(WaterUbo.SIZE_BYTES);
+                weather[i] = memoryOps.createBuffer(WeatherUbo.SIZE_BYTES);
+                water[i].upload(new byte[WaterUbo.SIZE_BYTES]);
+                weather[i].upload(WeatherUbo.fromState(WeatherState.CLEAR).toBytes());
+                aerial[i] = aerialPerspectiveLut;
+            }
+            return new WaterDescriptorSets(memoryOps, sets, water, weather, aerial);
+        } catch (RuntimeException | Error failure) {
+            for (int i = frames - 1; i >= 0; i--) {
+                if (weather[i] != null) memoryOps.destroyBuffer(weather[i]);
+                if (water[i] != null) memoryOps.destroyBuffer(water[i]);
+            }
+            throw failure;
         }
-        return new WaterDescriptorSets(memoryOps, sets, water, weather, aerial);
     }
 
     public void writeWaterUbo(

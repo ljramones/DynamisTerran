@@ -44,27 +44,32 @@ public final class TerrainMaterialAtlas {
         final List<TerrainMaterial> safeMaterials = materials == null ? List.of() : materials;
         final List<GpuImage2D> images = new ArrayList<>();
 
-        for (int i = 0; i < safeMaterials.size(); i++) {
+        try {
+            for (int i = 0; i < safeMaterials.size(); i++) {
+                images.add(createSolid(memoryOps, ALBEDO_FALLBACK_RGBA));
+                images.add(createSolid(memoryOps, NORMAL_FALLBACK_RGBA));
+                images.add(createSolid(memoryOps, ORM_FALLBACK_RGBA));
+            }
+
+            final int fallbackAlbedoSlot = images.size();
             images.add(createSolid(memoryOps, ALBEDO_FALLBACK_RGBA));
+            final int fallbackNormalSlot = images.size();
             images.add(createSolid(memoryOps, NORMAL_FALLBACK_RGBA));
+            final int fallbackOrmSlot = images.size();
             images.add(createSolid(memoryOps, ORM_FALLBACK_RGBA));
+
+            return new TerrainMaterialAtlas(
+                memoryOps,
+                images,
+                safeMaterials.size(),
+                fallbackAlbedoSlot,
+                fallbackNormalSlot,
+                fallbackOrmSlot
+            );
+        } catch (RuntimeException | Error failure) {
+            images.reversed().forEach(memoryOps::destroyImage);
+            throw failure;
         }
-
-        final int fallbackAlbedoSlot = images.size();
-        images.add(createSolid(memoryOps, ALBEDO_FALLBACK_RGBA));
-        final int fallbackNormalSlot = images.size();
-        images.add(createSolid(memoryOps, NORMAL_FALLBACK_RGBA));
-        final int fallbackOrmSlot = images.size();
-        images.add(createSolid(memoryOps, ORM_FALLBACK_RGBA));
-
-        return new TerrainMaterialAtlas(
-            memoryOps,
-            images,
-            safeMaterials.size(),
-            fallbackAlbedoSlot,
-            fallbackNormalSlot,
-            fallbackOrmSlot
-        );
     }
 
     public int slotFor(final int materialIndex, final int textureType) {
@@ -97,12 +102,17 @@ public final class TerrainMaterialAtlas {
 
     private static GpuImage2D createSolid(final GpuMemoryOps memoryOps, final int rgba) {
         final GpuImage2D image = memoryOps.createImage2D(1, 1, org.dynamisengine.gpu.api.compute.ImageDescriptor.Format.RGBA8_UNORM);
-        image.upload(new byte[] {
-            (byte) ((rgba >>> 24) & 0xFF),
-            (byte) ((rgba >>> 16) & 0xFF),
-            (byte) ((rgba >>> 8) & 0xFF),
-            (byte) (rgba & 0xFF)
-        });
-        return image;
+        try {
+            image.upload(new byte[] {
+                (byte) ((rgba >>> 24) & 0xFF),
+                (byte) ((rgba >>> 16) & 0xFF),
+                (byte) ((rgba >>> 8) & 0xFF),
+                (byte) (rgba & 0xFF)
+            });
+            return image;
+        } catch (RuntimeException | Error failure) {
+            memoryOps.destroyImage(image);
+            throw failure;
+        }
     }
 }

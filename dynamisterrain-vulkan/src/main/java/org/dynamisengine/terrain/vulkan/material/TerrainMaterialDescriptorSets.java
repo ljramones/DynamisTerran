@@ -42,29 +42,38 @@ public final class TerrainMaterialDescriptorSets {
         final int frameCount
     ) {
         final int frames = Math.max(1, frameCount);
-        final GpuMemoryOps memoryOps = ctx.memoryOps();
+        final GpuMemoryOps memoryOps = ctx != null ? ctx.memoryOps() :
+            new org.dynamisengine.terrain.vulkan.DynamisGpuMemoryOps(org.dynamisengine.gpu.vulkan.compute.VulkanProvider.rendererDevice(device));
         final GpuBuffer[] terrainBuffers = new GpuBuffer[frames];
         final GpuBuffer[] weatherBuffers = new GpuBuffer[frames];
         final long[][] handles = new long[frames][5];
         final long[] aerialByFrame = new long[frames];
 
-        for (int i = 0; i < frames; i++) {
-            terrainBuffers[i] = memoryOps.createBuffer(TerrainMaterialUbo.SIZE_BYTES);
-            weatherBuffers[i] = memoryOps.createBuffer(WeatherUbo.SIZE_BYTES);
-            terrainBuffers[i].upload(TerrainMaterialUbo.defaults().toBytes());
-            weatherBuffers[i].upload(WeatherUbo.fromState(WeatherState.CLEAR).toBytes());
-            aerialByFrame[i] = aerialPerspectiveLut;
-            for (int s = 0; s < 5; s++) {
-                handles[i][s] = (long) ((i + 1) * 100 + s);
+        try {
+            for (int i = 0; i < frames; i++) {
+                terrainBuffers[i] = memoryOps.createBuffer(TerrainMaterialUbo.SIZE_BYTES);
+                weatherBuffers[i] = memoryOps.createBuffer(WeatherUbo.SIZE_BYTES);
+                terrainBuffers[i].upload(TerrainMaterialUbo.defaults().toBytes());
+                weatherBuffers[i].upload(WeatherUbo.fromState(WeatherState.CLEAR).toBytes());
+                aerialByFrame[i] = aerialPerspectiveLut;
+                for (int s = 0; s < 5; s++) {
+                    handles[i][s] = (long) ((i + 1) * 100 + s);
+                }
             }
-        }
 
-        return new TerrainMaterialDescriptorSets(memoryOps, ctx, atlas, terrainBuffers, weatherBuffers, handles, aerialByFrame);
+            return new TerrainMaterialDescriptorSets(memoryOps, ctx, atlas, terrainBuffers, weatherBuffers, handles, aerialByFrame);
+        } catch (RuntimeException | Error failure) {
+            for (int i = frames - 1; i >= 0; i--) {
+                if (weatherBuffers[i] != null) memoryOps.destroyBuffer(weatherBuffers[i]);
+                if (terrainBuffers[i] != null) memoryOps.destroyBuffer(terrainBuffers[i]);
+            }
+            throw failure;
+        }
     }
 
     /** Set 0 binding 4 for bounded-lake shore materials, or zero for the ordinary terrain shader. */
     public long lakeCoverageSampler() {
-        var lake = terrain.lakeSurface();
+        var lake = terrain == null ? null : terrain.lakeSurface();
         return lake == null ? 0 : lake.nearestSampler();
     }
 

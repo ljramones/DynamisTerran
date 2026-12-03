@@ -32,19 +32,27 @@ public final class FoliageDescriptorSets {
         final int frameCount
     ) {
         final int frames = Math.max(1, frameCount);
-        final GpuMemoryOps memoryOps = instanceBuf.memoryOps();
+        final GpuMemoryOps memoryOps = instanceBuf != null ? instanceBuf.memoryOps() :
+            new org.dynamisengine.terrain.vulkan.DynamisGpuMemoryOps(org.dynamisengine.gpu.vulkan.compute.VulkanProvider.rendererDevice(device));
         final long[][] sets = new long[frames][3];
         final GpuBuffer[] windBuffers = new GpuBuffer[frames];
 
-        for (int i = 0; i < frames; i++) {
-            sets[i][0] = (long) ((i + 1) * 1000 + 0);
-            sets[i][1] = (long) ((i + 1) * 1000 + 1);
-            sets[i][2] = (long) ((i + 1) * 1000 + 2);
-            windBuffers[i] = memoryOps.createBuffer(FoliageWindUbo.SIZE_BYTES);
-            windBuffers[i].upload(FoliageWindUbo.fromWeather(WeatherState.CLEAR, 0f, 1f).toBytes());
-        }
+        try {
+            for (int i = 0; i < frames; i++) {
+                sets[i][0] = (long) ((i + 1) * 1000 + 0);
+                sets[i][1] = (long) ((i + 1) * 1000 + 1);
+                sets[i][2] = (long) ((i + 1) * 1000 + 2);
+                windBuffers[i] = memoryOps.createBuffer(FoliageWindUbo.SIZE_BYTES);
+                windBuffers[i].upload(FoliageWindUbo.fromWeather(WeatherState.CLEAR, 0f, 1f).toBytes());
+            }
 
-        return new FoliageDescriptorSets(memoryOps, instanceBuf, sets, windBuffers);
+            return new FoliageDescriptorSets(memoryOps, instanceBuf, sets, windBuffers);
+        } catch (RuntimeException | Error failure) {
+            for (int i = frames - 1; i >= 0; i--) {
+                if (windBuffers[i] != null) memoryOps.destroyBuffer(windBuffers[i]);
+            }
+            throw failure;
+        }
     }
 
     public void writeWindUbo(final WeatherState weather, final float gameTime, final int frameIndex) {
