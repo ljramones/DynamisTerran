@@ -1,6 +1,7 @@
 package org.dynamisengine.terrain.core.lod;
 
 import org.dynamisengine.terrain.api.state.Vector3f;
+import org.dynamisengine.vectrix.core.Matrix4fc;
 
 public final class Frustum {
     private final Plane[] planes;
@@ -38,7 +39,8 @@ public final class Frustum {
         });
     }
 
-    public static Frustum fromViewProjection(final Matrix4f viewProj) {
+    /** Extracts six inward-facing planes from a column-major clip matrix with NDC depth in [-1, 1]. */
+    public static Frustum fromViewProjection(final Matrix4fc viewProj) {
         final Plane[] p = new Plane[6];
 
         p[0] = normalize(new Plane(

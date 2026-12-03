@@ -25,7 +25,7 @@ import org.dynamisengine.terrain.core.heightmap.HeightmapData;
 import org.dynamisengine.terrain.core.lod.CdlodFrameResult;
 import org.dynamisengine.terrain.core.lod.CdlodQuadTree;
 import org.dynamisengine.terrain.core.lod.Frustum;
-import org.dynamisengine.terrain.core.lod.Matrix4f;
+import org.dynamisengine.vectrix.core.Matrix4f;
 import org.dynamisengine.terrain.vulkan.lod.CdlodSelectionUbo;
 import org.dynamisengine.terrain.vulkan.lod.CdlodTessellationUbo;
 import org.dynamisengine.terrain.vulkan.lod.SilhouetteUbo;
@@ -91,7 +91,7 @@ class TerrainMaterialParityTest {
 
         assertDoesNotThrow(() -> {
             lodPipeline.compute(1L, f.lodResources, f.ctx, f.selectionUbo, f.tessUbo, f.silhouetteUbo, 0L, 0L, f.totalPatchCount);
-            lodPipeline.recordDraw(1L, f.lodResources, f.descriptorSets, Matrix4f.identity(), 0);
+            lodPipeline.recordDraw(1L, f.lodResources, f.descriptorSets, new Matrix4f(), 0);
         });
 
         assertTrue(drawPipeline.lastRecordedDrawCount() > 0);

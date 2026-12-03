@@ -4,7 +4,7 @@ import org.dynamisengine.terrain.vulkan.GpuMemoryOps;
 import org.dynamisengine.terrain.vulkan.TerrainGpuContext;
 import org.dynamisengine.terrain.vulkan.material.TerrainDrawPipeline;
 import org.dynamisengine.terrain.vulkan.material.TerrainMaterialDescriptorSets;
-import org.dynamisengine.terrain.core.lod.Matrix4f;
+import org.dynamisengine.vectrix.core.Matrix4fc;
 
 public final class TerrainLodPipeline {
     private final CdlodSelectionPass selectionPass;
@@ -78,7 +78,7 @@ public final class TerrainLodPipeline {
         final long commandBuffer,
         final TerrainGpuLodResources lodResources,
         final TerrainMaterialDescriptorSets descriptorSets,
-        final Matrix4f viewProj,
+        final Matrix4fc viewProj,
         final int frameIndex
     ) {
         if (this.drawPipeline == null) {
