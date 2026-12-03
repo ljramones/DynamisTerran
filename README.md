@@ -513,3 +513,15 @@ DynamisScene         TBD      📋
 Allocate each live tile with `TerrainGpuContext.allocate(rendererDevice, descriptor)`. Use the renderer's graphics/compute queue. An existing LWJGL renderer can attach that queue once with `VulkanProvider.attachRenderer(queue, family)`. The shared device creates the height and flow R32F textures, RG16_SNORM normals, RGBA8 horizon and splat maps, and a nearest-sampled R8_UINT lake mask when required. Landscape tile uploads share a command encoder. CPU height samples continue to drive collision.
 
 The resource handles are borrowed Vulkan views in GENERAL layout. Bind pooled buffers with their `offset()` and `sizeBytes()`. Keep a `retainForDraw()` lease for each frame using the tile. You can destroy the tile after recording and close the lease on the owner thread after the frame fence signals. Tests can inject `InMemoryGpuMemoryOps`. This integration uses the upcoming DynamisGPU 1.16.0 API.
+
+## Graphics shader validation
+
+The full CI build compiles all 11 Terrain shader sources and validates their Vulkan SPIR-V. On Apple Silicon the shared DynamisGPU checker can also compile the same sources with native Metal. Run this from the Terrain checkout with `DYNAMISGPU_DIR` set to a DynamisGPU checkout containing the validator.
+
+```sh
+python3 "$DYNAMISGPU_DIR/scripts/check-graphics-shaders.py" \
+  dynamisterrain-vulkan/src/main/resources/shaders/terrain \
+  --metal --metal-define foliage.frag FOLIAGE_TEXTURE_COUNT=7
+```
+
+The example verifies a seven-entry foliage texture/sampler table. Vulkan supports a runtime-sized descriptor table. Metal pipeline compilation needs the bound table capacity to place the corresponding sampler entries in its argument buffer. The LOD selector’s visible-count storage buffer uses set 0, binding 6. Full Metal terrain rendering still requires native pass encoding and draw-output verification.

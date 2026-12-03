@@ -50,13 +50,13 @@ void main() {
     uint patchIdx = gl_GlobalInvocationID.x
                   + gl_GlobalInvocationID.y * 8u;
 
-    CdlodPatch patch = visible[patchIdx];
+    CdlodPatch tilePatch = visible[patchIdx];
 
     vec3 corners[4] = vec3[](
-        vec3(patch.worldX,                   0, patch.worldZ),
-        vec3(patch.worldX + patch.patchSize, 0, patch.worldZ),
-        vec3(patch.worldX,                   0, patch.worldZ + patch.patchSize),
-        vec3(patch.worldX + patch.patchSize, 0, patch.worldZ + patch.patchSize)
+        vec3(tilePatch.worldX,                   0, tilePatch.worldZ),
+        vec3(tilePatch.worldX + tilePatch.patchSize, 0, tilePatch.worldZ),
+        vec3(tilePatch.worldX,                   0, tilePatch.worldZ + tilePatch.patchSize),
+        vec3(tilePatch.worldX + tilePatch.patchSize, 0, tilePatch.worldZ + tilePatch.patchSize)
     );
 
     bool hasSilhouette = false;

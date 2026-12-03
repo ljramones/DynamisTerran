@@ -2,7 +2,9 @@ package org.dynamisengine.terrain.vulkan.lod;
 
 import java.util.ArrayList;
 import java.util.List;
-import org.dynamisengine.terrain.api.state.Vector3f;
+import org.dynamisengine.vectrix.core.Vector3f;
+
+import static org.dynamisengine.vectrix.core.Math.clamp;
 import org.dynamisengine.terrain.core.heightmap.HeightmapOps;
 import org.dynamisengine.terrain.core.lod.CdlodPatch;
 import org.dynamisengine.terrain.vulkan.GpuMemoryOps;
@@ -52,11 +54,12 @@ public final class CdlodSelectionPass {
                 continue;
             }
 
-            final float dist = distance(ubo.cameraPos(), new Vector3f(worldX, cy, worldZ));
+            final var camera = ubo.cameraPos();
+            final float dist = Vector3f.distance(camera.x(), camera.y(), camera.z(), worldX, cy, worldZ);
             final float lodSwitchDist = Math.max(patch.worldWidth(), patch.worldDepth()) * (1 << patch.lodLevel());
             final float mStart = lodSwitchDist * ubo.morphStart();
             final float mEnd = lodSwitchDist * ubo.morphEnd();
-            final float morph = clamp((dist - mStart) / Math.max(0.0001f, mEnd - mStart), 0.0f, 1.0f);
+            final float morph = clamp(0.0f, 1.0f, (dist - mStart) / Math.max(0.0001f, mEnd - mStart));
 
             visible.add(patch);
             morphs.add(morph);
@@ -85,16 +88,5 @@ public final class CdlodSelectionPass {
             }
         }
         return false;
-    }
-
-    private static float distance(final Vector3f a, final Vector3f b) {
-        final float dx = a.x() - b.x();
-        final float dy = a.y() - b.y();
-        final float dz = a.z() - b.z();
-        return (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
-    }
-
-    private static float clamp(final float v, final float min, final float max) {
-        return Math.max(min, Math.min(max, v));
     }
 }

@@ -25,7 +25,7 @@ layout(set=0, binding=5) uniform CdlodSelectionUBO {
     float pad;
 };
 
-layout(std430) buffer VisibleCount { uint visibleCount; };
+layout(std430, set=0, binding=6) buffer VisibleCount { uint visibleCount; };
 
 bool frustumCull(vec3 center, float radius) {
     for (int i = 0; i < 6; i++) {
@@ -39,24 +39,24 @@ void main() {
     uint idx = gl_GlobalInvocationID.x;
     if (idx >= uint(totalPatchCount)) return;
 
-    CdlodPatch patch = patches[idx];
-    vec3 patchCenter = vec3(patch.worldX + patch.patchSize * 0.5, 0.0,
-                            patch.worldZ + patch.patchSize * 0.5);
+    CdlodPatch tilePatch = patches[idx];
+    vec3 patchCenter = vec3(tilePatch.worldX + tilePatch.patchSize * 0.5, 0.0,
+                            tilePatch.worldZ + tilePatch.patchSize * 0.5);
 
-    vec2 uv = vec2(patch.worldX, patch.worldZ) / vec2(textureSize(heightmapTex, 0));
+    vec2 uv = vec2(tilePatch.worldX, tilePatch.worldZ) / vec2(textureSize(heightmapTex, 0));
     float centreHeight = texture(heightmapTex, uv).r;
     patchCenter.y = centreHeight * 0.5;
-    float radius = length(vec3(patch.patchSize * 0.5, centreHeight, patch.patchSize * 0.5));
+    float radius = length(vec3(tilePatch.patchSize * 0.5, centreHeight, tilePatch.patchSize * 0.5));
 
     if (frustumCull(patchCenter, radius)) return;
 
     float dist = distance(cameraPos, patchCenter);
-    float mStart = patch.lodSwitchDist * morphStart;
-    float mEnd   = patch.lodSwitchDist * morphEnd;
+    float mStart = tilePatch.lodSwitchDist * morphStart;
+    float mEnd   = tilePatch.lodSwitchDist * morphEnd;
     float morph  = clamp((dist - mStart) / (mEnd - mStart), 0.0, 1.0);
 
     uint slot = atomicAdd(visibleCount, 1u);
-    visible[slot] = patch;
+    visible[slot] = tilePatch;
     morphFactors[slot] = morph;
 
     atomicMax(dispatchX, slot + 1u);
