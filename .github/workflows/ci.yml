@@ -1,0 +1,59 @@
+name: Terrain CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: terrain-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  portable:
+    name: Portable terrain (JDK 25)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - run: bash scripts/ci-dependencies.sh portable
+      - run: mvn -B -ntp -pl dynamisterrain-meshforge,dynamisterrain-test -am clean verify
+
+  vulkan:
+    name: Full reactor and Vulkan tile draw (lavapipe)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - run: bash scripts/ci-dependencies.sh full
+      - name: Verify every module on Mesa lavapipe
+        shell: bash
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends libvulkan1 mesa-vulkan-drivers
+          icds=(/usr/share/vulkan/icd.d/lvp_icd*.json)
+          test -f "${icds[0]}"
+          export VK_DRIVER_FILES="${icds[0]}"
+          mvn -B -ntp -Dcompute.vulkan.required=true \
+            -Ddynamisgpu.vk.loader=/usr/lib/x86_64-linux-gnu/libvulkan.so.1 clean verify
+      - name: Confirm the retained tile was sampled by the offscreen draw
+        run: |
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+          reports = Path('dynamisterrain-vulkan/target/surefire-reports')
+          report = reports / 'TEST-org.dynamisengine.terrain.vulkan.TerrainGpuImageTest.xml'
+          case = ET.parse(report).find(".//testcase[@name='uploadsIndependentTilesAndRetiresAfterTheRendererSubmission']")
+          if case is None or any(case.find(tag) is not None for tag in ('skipped', 'error', 'failure')):
+              raise SystemExit('The native Vulkan tile draw did not pass')
+          PY

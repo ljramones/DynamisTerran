@@ -38,7 +38,7 @@ class BoundedLakeRenderTest {
         var wet = TerrainGpuContext.allocate(0, memory, desc);
         var dry = TerrainGpuContext.allocate(0, memory, desc);
         var materials = TerrainMaterialDescriptorSets.create(0, wet, null, 0, 0, 2);
-        var sets = WaterDescriptorSets.create(0, 0, 0, 0, 0, 0, 0, 2);
+        var sets = WaterDescriptorSets.create(new InMemoryGpuMemoryOps(), 0, 0, 0, 0, 0, 0, 2);
         var pass = WaterRenderPass.create(0, 0, memory);
 
         try {

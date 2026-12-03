@@ -13,6 +13,7 @@ public final class FoliageInstanceBuffer {
     public static final int INSTANCE_STRIDE = 48;
 
     private final GpuMemoryOps memoryOps;
+    GpuMemoryOps memoryOps() { return memoryOps; }
     private final GpuBuffer instanceBuffer;
     private final GpuBuffer visibleInstanceBuffer;
     private final GpuBuffer indirectDrawBuffer;
