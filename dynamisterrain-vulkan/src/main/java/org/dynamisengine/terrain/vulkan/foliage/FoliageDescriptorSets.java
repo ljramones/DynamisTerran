@@ -4,7 +4,6 @@ import java.util.List;
 import org.dynamisengine.terrain.api.descriptor.FoliageLayer;
 import org.dynamisengine.terrain.vulkan.GpuBuffer;
 import org.dynamisengine.terrain.vulkan.GpuMemoryOps;
-import org.dynamisengine.terrain.vulkan.InMemoryGpuMemoryOps;
 import org.dynamisengine.terrain.vulkan.material.WeatherState;
 
 public final class FoliageDescriptorSets {
@@ -33,7 +32,7 @@ public final class FoliageDescriptorSets {
         final int frameCount
     ) {
         final int frames = Math.max(1, frameCount);
-        final GpuMemoryOps memoryOps = new InMemoryGpuMemoryOps();
+        final GpuMemoryOps memoryOps = instanceBuf.memoryOps();
         final long[][] sets = new long[frames][3];
         final GpuBuffer[] windBuffers = new GpuBuffer[frames];
 

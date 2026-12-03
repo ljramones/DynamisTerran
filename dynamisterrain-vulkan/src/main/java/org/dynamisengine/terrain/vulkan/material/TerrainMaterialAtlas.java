@@ -96,7 +96,7 @@ public final class TerrainMaterialAtlas {
     }
 
     private static GpuImage2D createSolid(final GpuMemoryOps memoryOps, final int rgba) {
-        final GpuImage2D image = memoryOps.createImage2D(1, 1, 4);
+        final GpuImage2D image = memoryOps.createImage2D(1, 1, org.dynamisengine.gpu.api.compute.ImageDescriptor.Format.RGBA8_UNORM);
         image.upload(new byte[] {
             (byte) ((rgba >>> 24) & 0xFF),
             (byte) ((rgba >>> 16) & 0xFF),

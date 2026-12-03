@@ -4,14 +4,17 @@ import org.dynamisengine.terrain.api.descriptor.WaterDesc;
 import org.dynamisengine.terrain.api.descriptor.WaterMode;
 import org.dynamisengine.terrain.vulkan.GpuBuffer;
 import org.dynamisengine.terrain.vulkan.GpuMemoryOps;
-import org.dynamisengine.terrain.vulkan.InMemoryGpuMemoryOps;
+import org.dynamisengine.gpu.vulkan.compute.VulkanProvider;
+import org.dynamisengine.terrain.vulkan.DynamisGpuMemoryOps;
 import org.dynamisengine.terrain.vulkan.TerrainGpuContext;
 import org.dynamisengine.terrain.vulkan.material.WeatherState;
 import org.dynamisengine.terrain.vulkan.material.WeatherUbo;
 
 public final class WaterDescriptorSets {
     /** Set 0 bindings 4 (R8_UINT) and 5 (R32F) in the BOUNDED_LAKE shader variant. */
-    public record LakeBinding(long coverageImage, long groundImage, boolean hasWater) {}
+    public record LakeBinding(long coverageImage, long groundImage, boolean hasWater, long coverageSampler) {
+        public LakeBinding(long coverageImage, long groundImage, boolean hasWater) { this(coverageImage, groundImage, hasWater, 0); }
+    }
     private final LakeBinding[] lakeBindings;
     private final GpuMemoryOps memoryOps;
     private final long[][] descriptorSets;
@@ -44,8 +47,21 @@ public final class WaterDescriptorSets {
         final long sampler3D,
         final int frameCount
     ) {
+        return create(new DynamisGpuMemoryOps(VulkanProvider.rendererDevice(device)), depthImageView, colorImageView,
+                waterNormalImageView, aerialPerspectiveLut, sampler, sampler3D, frameCount);
+    }
+
+    public static WaterDescriptorSets create(
+        final GpuMemoryOps memoryOps,
+        final long depthImageView,
+        final long colorImageView,
+        final long waterNormalImageView,
+        final long aerialPerspectiveLut,
+        final long sampler,
+        final long sampler3D,
+        final int frameCount
+    ) {
         final int frames = Math.max(1, frameCount);
-        final GpuMemoryOps memoryOps = new InMemoryGpuMemoryOps();
         final long[][] sets = new long[frames][2];
         final GpuBuffer[] water = new GpuBuffer[frames];
         final GpuBuffer[] weather = new GpuBuffer[frames];
@@ -84,7 +100,7 @@ public final class WaterDescriptorSets {
         final var desc = new WaterDesc(WaterMode.PLANAR, (float) surface.elevation(), foamDepthThreshold);
         final var ubo = WaterUbo.fromDesc(desc, gameTime, tile.heightmapTexture().width() - 1, tile.heightmapTexture().height() - 1);
         this.waterUboBuffers[frame].upload(ubo.toBytes(tile.originX(), tile.originZ()));
-        this.lakeBindings[frame] = new LakeBinding(surface.coverage().handle(), tile.heightmapTexture().handle(), surface.hasWater());
+        this.lakeBindings[frame] = new LakeBinding(surface.coverage().handle(), tile.heightmapTexture().handle(), surface.hasWater(), surface.nearestSampler());
     }
 
     public LakeBinding lakeBinding(final int frameIndex) {

@@ -23,28 +23,28 @@ class WaterParityTest {
     @Test
     void waterDescriptorSetsCreateWithoutError() {
         assertDoesNotThrow(() -> {
-            final WaterDescriptorSets sets = WaterDescriptorSets.create(1L, 11L, 12L, 13L, 14L, 15L, 16L, 2);
+            final WaterDescriptorSets sets = WaterDescriptorSets.create(new InMemoryGpuMemoryOps(), 11L, 12L, 13L, 14L, 15L, 16L, 2);
             sets.destroy();
         });
     }
 
     @Test
     void waterUboWritesWithoutError() {
-        final WaterDescriptorSets sets = WaterDescriptorSets.create(1L, 11L, 12L, 13L, 14L, 15L, 16L, 2);
+        final WaterDescriptorSets sets = WaterDescriptorSets.create(new InMemoryGpuMemoryOps(), 11L, 12L, 13L, 14L, 15L, 16L, 2);
         assertDoesNotThrow(() -> sets.writeWaterUbo(new WaterDesc(WaterMode.PLANAR, 0f, 1.5f), 10f, 256f, 256f, 0));
         sets.destroy();
     }
 
     @Test
     void waterWeatherUboWritesHeavyRainWithoutError() {
-        final WaterDescriptorSets sets = WaterDescriptorSets.create(1L, 11L, 12L, 13L, 14L, 15L, 16L, 2);
+        final WaterDescriptorSets sets = WaterDescriptorSets.create(new InMemoryGpuMemoryOps(), 11L, 12L, 13L, 14L, 15L, 16L, 2);
         assertDoesNotThrow(() -> sets.writeWeatherUbo(WeatherState.HEAVY_RAIN, 0));
         sets.destroy();
     }
 
     @Test
     void waterRecordCompletesWithoutValidationErrors() {
-        final WaterDescriptorSets sets = WaterDescriptorSets.create(1L, 11L, 12L, 13L, 14L, 15L, 16L, 2);
+        final WaterDescriptorSets sets = WaterDescriptorSets.create(new InMemoryGpuMemoryOps(), 11L, 12L, 13L, 14L, 15L, 16L, 2);
         final WaterRenderPass pass = WaterRenderPass.create(1L, 2L, new InMemoryGpuMemoryOps());
 
         assertDoesNotThrow(() -> pass.record(1L, sets, new Matrix4f(), new Matrix4f(), 0));
@@ -56,7 +56,7 @@ class WaterParityTest {
 
     @Test
     void waterAerialLutBindingAcceptsNewHandle() {
-        final WaterDescriptorSets sets = WaterDescriptorSets.create(1L, 11L, 12L, 13L, 14L, 15L, 16L, 2);
+        final WaterDescriptorSets sets = WaterDescriptorSets.create(new InMemoryGpuMemoryOps(), 11L, 12L, 13L, 14L, 15L, 16L, 2);
         sets.writeAerialLut(99L, 1);
         assertTrue(sets.aerialLut(1) == 99L);
         sets.destroy();

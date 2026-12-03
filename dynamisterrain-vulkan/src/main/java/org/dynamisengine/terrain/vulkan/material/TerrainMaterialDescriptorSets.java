@@ -42,7 +42,7 @@ public final class TerrainMaterialDescriptorSets {
         final int frameCount
     ) {
         final int frames = Math.max(1, frameCount);
-        final GpuMemoryOps memoryOps = new org.dynamisengine.terrain.vulkan.InMemoryGpuMemoryOps();
+        final GpuMemoryOps memoryOps = ctx.memoryOps();
         final GpuBuffer[] terrainBuffers = new GpuBuffer[frames];
         final GpuBuffer[] weatherBuffers = new GpuBuffer[frames];
         final long[][] handles = new long[frames][5];
@@ -63,6 +63,11 @@ public final class TerrainMaterialDescriptorSets {
     }
 
     /** Set 0 binding 4 for bounded-lake shore materials, or zero for the ordinary terrain shader. */
+    public long lakeCoverageSampler() {
+        var lake = terrain.lakeSurface();
+        return lake == null ? 0 : lake.nearestSampler();
+    }
+
     public long lakeCoverageImage() {
         final var lake = this.terrain == null ? null : this.terrain.lakeSurface();
         return lake == null ? 0L : lake.coverage().handle();
