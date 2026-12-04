@@ -22,7 +22,7 @@ public final class FoliageMeshPrep {
     public static MeshLodSet prepare(final String meshPath, final int lodCount, final float billboardDistance)
         throws IOException {
         final Path base = Path.of(meshPath);
-        final var loader = new RuntimeGeometryLoader(MeshLoaders.planned(), Packers.realtime());
+        final var loader = new RuntimeGeometryLoader(MeshLoaders.defaults(), Packers.realtime());
         final List<RuntimeGeometryPayload> lods = new ArrayList<>();
         lods.add(loader.load(base).payload());
 

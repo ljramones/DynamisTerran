@@ -35,7 +35,8 @@ install_bundle() {
     sh "$scratch/$artifact-$version/install.sh" -B -ntp
 }
 
-install_bundle MeshForge meshforge 1.3.0 783b485064dedb242bb605e16fee775fbee64bf5dace0f8c8cd1bcd1789b9c34
+install_bundle vectrix vectrix 4.1.0 ec7321e0e8c98859a84167aec7307f6880d1246f1b096841cee627be6c47abc8
+install_bundle MeshForge meshforge 1.3.0 74b535df7f3503427d4c56349f0954869d05a3dafc634c706d812e9ab15d1f06
 checkout fastnoiselitenouveau c59a9f31c158241753340e63eea78343e6192662 noise
 install_modules noise noisegen-lib
 

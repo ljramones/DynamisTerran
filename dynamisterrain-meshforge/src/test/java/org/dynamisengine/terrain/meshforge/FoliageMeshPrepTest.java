@@ -26,7 +26,7 @@ class FoliageMeshPrepTest {
         Path coarse = directory.resolve("tree_lod2.obj");
         Files.writeString(coarse, "v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n");
 
-        var direct = new RuntimeGeometryLoader(MeshLoaders.planned(), Packers.realtime());
+        var direct = new RuntimeGeometryLoader(MeshLoaders.defaults(), Packers.realtime());
         var expected = direct.load(base, directory.resolve("reference.mfgc"), true).payload();
         var first = FoliageMeshPrep.prepare(base.toString(), 4, 75f);
         var second = FoliageMeshPrep.prepare(base.toString(), 4, 75f);
