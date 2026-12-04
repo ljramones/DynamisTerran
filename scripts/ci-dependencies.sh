@@ -35,7 +35,7 @@ install_bundle() {
     sh "$scratch/$artifact-$version/install.sh" -B -ntp
 }
 
-install_bundle MeshForge meshforge 1.2.0 3fae0e09fc3f0d16d66c9c1da172316ff7f5cf3887aa8c7a6e8a942e69fce94e
+install_bundle MeshForge meshforge 1.3.0 783b485064dedb242bb605e16fee775fbee64bf5dace0f8c8cd1bcd1789b9c34
 checkout fastnoiselitenouveau c59a9f31c158241753340e63eea78343e6192662 noise
 install_modules noise noisegen-lib
 
@@ -49,6 +49,6 @@ install_modules sky dynamissky-api
 checkout animis 2644a50386314f301ef9d1060ab219f52f761a4f animis
 install_modules animis animis
 checkout DynamisCollision 24f2a9886bc0fe8f766facffa9fd27f55a549387 collision
-install_modules collision collision_detection -Dmeshforge.version=1.2.0
+install_modules collision collision_detection -Dmeshforge.version=1.3.0
 checkout DynamisPhysics 7bf744d91808ece176a3e3d65d6204cc92d71e84 physics
 install_modules physics dynamisphysics-api
