@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Bootstrap dependencies unavailable from Maven Central into the runner's Maven repository.
+# Install checksum-pinned GitHub release bundles in the runner’s fresh Maven repository.
 set -euo pipefail
 
 mode=${1:-}
@@ -20,6 +20,7 @@ install_bundle() {
     sh "$scratch/$artifact-$version/install.sh" -B -ntp
 }
 
+install_bundle dynamis-parent dynamis-parent 1.0.1 255cb2855ca4829ac965c10b99d61c046fd1b9b4b0f46ddaaade1c54ed761bff
 install_bundle vectrix vectrix 4.1.0 ec7321e0e8c98859a84167aec7307f6880d1246f1b096841cee627be6c47abc8
 install_bundle MeshForge meshforge 1.3.0 74b535df7f3503427d4c56349f0954869d05a3dafc634c706d812e9ab15d1f06
 bash "$(dirname "$0")/ci-fastnoise.sh"
