@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Bootstrap dependencies unavailable from Maven Central into the runner's Maven repository.
+# Install checksum-pinned GitHub release bundles in the runner’s fresh Maven repository.
 set -euo pipefail
 
 mode=${1:-}
@@ -9,21 +9,6 @@ if [[ "$mode" != portable && "$mode" != full ]]; then
 fi
 scratch=$(mktemp -d)
 trap 'rm -rf "$scratch"' EXIT
-
-checkout() {
-    local project=$1 revision=$2 directory="$scratch/$3"
-    git init --quiet "$directory"
-    git -C "$directory" fetch --quiet --depth=1 "https://github.com/ljramones/$project.git" "$revision"
-    git -C "$directory" checkout --quiet --detach FETCH_HEAD
-    [[ $(git -C "$directory" rev-parse HEAD) == "$revision" ]]
-}
-
-install_modules() {
-    local directory=$1 modules=$2
-    shift 2
-    mvn -B -ntp -f "$scratch/$directory/pom.xml" -pl "$modules" -am \
-        -Dmaven.test.skip=true -Dmaven.javadoc.skip=true -Dgpg.skip=true install "$@"
-}
 
 install_bundle() {
     local project=$1 artifact=$2 version=$3 digest=$4
@@ -35,20 +20,14 @@ install_bundle() {
     sh "$scratch/$artifact-$version/install.sh" -B -ntp
 }
 
-install_bundle MeshForge meshforge 1.2.0 3fae0e09fc3f0d16d66c9c1da172316ff7f5cf3887aa8c7a6e8a942e69fce94e
-checkout fastnoiselitenouveau c59a9f31c158241753340e63eea78343e6192662 noise
-install_modules noise noisegen-lib
+install_bundle dynamis-parent dynamis-parent 1.0.1 255cb2855ca4829ac965c10b99d61c046fd1b9b4b0f46ddaaade1c54ed761bff
+install_bundle vectrix vectrix 4.1.0 ec7321e0e8c98859a84167aec7307f6880d1246f1b096841cee627be6c47abc8
+install_bundle MeshForge meshforge 1.3.0 74b535df7f3503427d4c56349f0954869d05a3dafc634c706d812e9ab15d1f06
+bash "$(dirname "$0")/ci-fastnoise.sh"
 
 [[ "$mode" == full ]] || exit 0
 
 install_bundle DynamicGPU dynamisgpu 1.16.0 30ec8fa77d30ae0abf53fe519328ff6b2db92cab90d3a3dd471dbd5668724c64
-
-# Only the Sky API is part of Terrain's runtime graph.
-checkout DynamisSky aec280900fef105999ff8c3a70567a16d5e2c126 sky
-install_modules sky dynamissky-api
-checkout animis 2644a50386314f301ef9d1060ab219f52f761a4f animis
-install_modules animis animis
-checkout DynamisCollision 24f2a9886bc0fe8f766facffa9fd27f55a549387 collision
-install_modules collision collision_detection -Dmeshforge.version=1.2.0
-checkout DynamisPhysics 7bf744d91808ece176a3e3d65d6204cc92d71e84 physics
-install_modules physics dynamisphysics-api
+install_bundle DynamisCollision dynamis-collision 1.1.2 e8a8ccf5c5d3d397e3485a160e6b05f46231d4c8553ebe658257a664980e7b4a
+install_bundle animis animis 1.0.1 f591315bb94a20d4a2a6acd9685b596f5ccb6935efa91c01f723f464ae9d8bea
+install_bundle DynamisPhysics dynamisphysics 0.3.1 7344574fa845b6ad5c4bbc6fc5c9d56f5820175dd04715c337a0fdc298198a53

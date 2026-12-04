@@ -274,8 +274,9 @@ class RoadMeshGeneratorTest {
         final int offset = vertex * mesh.layout().strideBytes() + entry.offsetBytes();
         final var bytes = mesh.vertexBytes();
         return switch (entry.format()) {
-            case F32x3 -> bytes.getFloat(offset + Float.BYTES * component);
+            case F32x2, F32x3 -> bytes.getFloat(offset + Float.BYTES * component);
             case SNORM8x4 -> bytes.get(offset + component) / 127f;
+            case UNORM16x2 -> Short.toUnsignedInt(bytes.getShort(offset + Short.BYTES * component)) / 65535f;
             case F16x2 -> Float.float16ToFloat(bytes.getShort(offset + Short.BYTES * component));
             default -> throw new AssertionError(entry.format());
         };
