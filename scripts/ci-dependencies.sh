@@ -45,11 +45,11 @@ install_modules noise noisegen-lib
 install_bundle DynamicGPU dynamisgpu 1.16.0 30ec8fa77d30ae0abf53fe519328ff6b2db92cab90d3a3dd471dbd5668724c64
 
 # Only the Sky API is part of Terrain's runtime graph.
-checkout DynamisSky aec280900fef105999ff8c3a70567a16d5e2c126 sky
+checkout DynamisSky 4bb40a3bfbab976f7f28117530341e77f6792a16 sky
 install_modules sky dynamissky-api
-checkout animis 2644a50386314f301ef9d1060ab219f52f761a4f animis
+checkout animis 03a58af83063a855361db204641c9113a710ef56 animis
 install_modules animis animis
-checkout DynamisCollision 24f2a9886bc0fe8f766facffa9fd27f55a549387 collision
+checkout DynamisCollision 12d37a2c4666fb2c4f0f36b5a3c091625dabd320 collision
 install_modules collision collision_detection -Dmeshforge.version=1.3.0
-checkout DynamisPhysics 7bf744d91808ece176a3e3d65d6204cc92d71e84 physics
+checkout DynamisPhysics 524c7d35d750f986d2dd21b1868578a3b5567e9a physics
 install_modules physics dynamisphysics-api
