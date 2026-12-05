@@ -27,7 +27,7 @@ bash "$(dirname "$0")/ci-fastnoise.sh"
 
 [[ "$mode" == full ]] || exit 0
 
-install_bundle DynamicGPU dynamisgpu 1.16.0 30ec8fa77d30ae0abf53fe519328ff6b2db92cab90d3a3dd471dbd5668724c64
+install_bundle DynamicGPU dynamisgpu 1.17.0 3a036b2a05304f46b6f7343182e62f55b81fbfc849b9971469a24aea10b49804
 install_bundle DynamisCollision dynamis-collision 1.1.2 e8a8ccf5c5d3d397e3485a160e6b05f46231d4c8553ebe658257a664980e7b4a
 install_bundle animis animis 1.0.1 f591315bb94a20d4a2a6acd9685b596f5ccb6935efa91c01f723f464ae9d8bea
 install_bundle DynamisPhysics dynamisphysics 0.3.1 7344574fa845b6ad5c4bbc6fc5c9d56f5820175dd04715c337a0fdc298198a53
