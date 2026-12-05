@@ -10,6 +10,16 @@ import org.junit.jupiter.api.Test;
 class FrustumTest {
 
     @Test
+    void orthographicDepthKeepsNearAndFarContacts() {
+        var projection = new Matrix4f().setOrtho(-5f, 5f, -5f, 5f, 2f, 8f);
+        var frustum = Frustum.fromViewProjection(projection);
+        assertTrue(frustum.intersectsSphere(new Vector3f(0f, 0f, -1.5f), 0.51f));
+        assertFalse(frustum.intersectsSphere(new Vector3f(0f, 0f, -1.5f), 0.49f));
+        assertTrue(frustum.intersectsSphere(new Vector3f(0f, 0f, -8.5f), 0.51f));
+        assertFalse(frustum.intersectsSphere(new Vector3f(0f, 0f, -8.5f), 0.49f));
+    }
+
+    @Test
     void aabbFullyInsideFrustumIntersects() {
         final Frustum frustum = Frustum.axisAligned(-10f, -10f, -10f, 10f, 10f, 10f);
         assertTrue(frustum.intersectsAabb(new Vector3f(-1f, -1f, -1f), new Vector3f(1f, 1f, 1f)));
