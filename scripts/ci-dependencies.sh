@@ -22,7 +22,7 @@ install_bundle() {
 
 install_bundle dynamis-parent dynamis-parent 1.0.1 255cb2855ca4829ac965c10b99d61c046fd1b9b4b0f46ddaaade1c54ed761bff
 install_bundle vectrix vectrix 4.1.0 ec7321e0e8c98859a84167aec7307f6880d1246f1b096841cee627be6c47abc8
-install_bundle MeshForge meshforge 1.3.0 74b535df7f3503427d4c56349f0954869d05a3dafc634c706d812e9ab15d1f06
+install_bundle MeshForge meshforge 2.0.0-alpha.1 144500e4dcfe0682de3e277bdbb8fed0f261529f0af80af0c864ccc671c9b226
 bash "$(dirname "$0")/ci-fastnoise.sh"
 
 [[ "$mode" == full ]] || exit 0
