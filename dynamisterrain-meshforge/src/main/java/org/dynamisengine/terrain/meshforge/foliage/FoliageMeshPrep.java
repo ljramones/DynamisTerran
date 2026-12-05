@@ -5,10 +5,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
-import org.dynamisengine.meshforge.api.Packers;
-import org.dynamisengine.meshforge.loader.MeshLoaders;
+import org.dynamisengine.meshforge.mgi.MgiPackedMeshCodec;
+import org.dynamisengine.meshforge.mgi.MgiValidationException;
 import org.dynamisengine.meshforge.pack.buffer.PackedMesh;
-import org.dynamisengine.meshforge.runtime.cache.RuntimeGeometryLoader;
 
 public final class FoliageMeshPrep {
     private FoliageMeshPrep() {
@@ -16,15 +15,14 @@ public final class FoliageMeshPrep {
 
     /**
      * Loads the supplied base mesh and available numbered siblings up to the requested count.
-     * For example, oak.obj (or oak_lod0.obj) can have oak_lod1.obj and oak_lod2.obj.
+     * For example, oak.mgi (or oak_lod0.mgi) can have oak_lod1.mgi and oak_lod2.mgi.
      * Missing optional levels are skipped. Every present asset must load successfully.
      */
     public static MeshLodSet prepare(final String meshPath, final int lodCount, final float billboardDistance)
         throws IOException {
         final Path base = Path.of(meshPath);
-        final var loader = new RuntimeGeometryLoader(MeshLoaders.defaults(), Packers.realtime());
         final List<PackedMesh> lods = new ArrayList<>();
-        lods.add(loader.load(base).payload());
+        lods.add(loadCooked(base));
 
         final String filename = base.getFileName().toString();
         final int dot = filename.lastIndexOf('.');
@@ -33,9 +31,9 @@ public final class FoliageMeshPrep {
         final String stem = filename.substring(0, suffixStart);
         final String prefix = stem.endsWith("_lod0") ? stem.substring(0, stem.length() - 5) : stem;
         for (int level = 1; level < lodCount; level++) {
-            final Path authored = base.resolveSibling(prefix + "_lod" + level + extension);
-            if (!Files.notExists(authored)) {
-                lods.add(loader.load(authored).payload());
+            final Path cooked = base.resolveSibling(prefix + "_lod" + level + extension);
+            if (!Files.notExists(cooked)) {
+                lods.add(loadCooked(cooked));
             }
         }
 
@@ -48,5 +46,13 @@ public final class FoliageMeshPrep {
         final int[] billboardIndices = new int[] {0, 1, 2, 2, 1, 3};
 
         return new MeshLodSet(lods, billboardDistance, billboardVertices, billboardIndices);
+    }
+
+    private static PackedMesh loadCooked(Path file) throws IOException {
+        try {
+            return MgiPackedMeshCodec.read(Files.readAllBytes(file)).mesh();
+        } catch (MgiValidationException | IOException e) {
+            throw new IOException("Failed to load cooked foliage mesh " + file, e);
+        }
     }
 }

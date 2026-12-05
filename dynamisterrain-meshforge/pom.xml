@@ -25,10 +25,11 @@
     <dependency>
       <groupId>org.dynamisengine</groupId>
       <artifactId>meshforge-loader</artifactId>
+      <scope>test</scope>
     </dependency>
     <dependency>
       <groupId>org.dynamisengine</groupId>
-      <artifactId>meshforge-runtime</artifactId>
+      <artifactId>meshforge-mgi</artifactId>
     </dependency>
     <dependency>
       <groupId>org.junit.jupiter</groupId>
