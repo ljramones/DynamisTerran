@@ -5,8 +5,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import org.dynamisengine.meshforge.api.Packers;
 import org.dynamisengine.meshforge.loader.MeshLoaders;
-import org.dynamisengine.meshforge.runtime.cache.RuntimeGeometryCachePolicy;
-import org.dynamisengine.meshforge.runtime.cache.RuntimeGeometryLoader;
+import org.dynamisengine.meshforge.api.Pipelines;
+import org.dynamisengine.meshforge.pack.packer.MeshPacker;
 import org.dynamisengine.terrain.meshforge.foliage.FoliageMeshPrep;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -17,17 +17,11 @@ class FoliageMeshPrepTest {
     @TempDir Path directory;
 
     @Test
-    void loadsAuthoredMeshesAndTheirCaches() throws IOException {
-        Path base = directory.resolve("tree_lod0.obj");
-        try (var fixture = getClass().getResourceAsStream("/meshes/suzanne.obj")) {
-            assertNotNull(fixture);
-            Files.copy(fixture, base);
-        }
-        Path coarse = directory.resolve("tree_lod2.obj");
-        Files.writeString(coarse, "v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n");
-
-        var direct = new RuntimeGeometryLoader(MeshLoaders.defaults(), Packers.realtime());
-        var expected = direct.load(base, directory.resolve("reference.mfgc"), true).payload();
+    void loadsCookerProducedLodsWithDirectPackingBytes() throws IOException {
+        Path base = copyFixture("tree_lod0.mgi");
+        copyFixture("tree_lod2.mgi");
+        var expected = MeshPacker.pack(Pipelines.realtime(MeshLoaders.defaults().load(copyFixture("suzanne.obj"))),
+                Packers.realtime());
         var first = FoliageMeshPrep.prepare(base.toString(), 4, 75f);
         var second = FoliageMeshPrep.prepare(base.toString(), 4, 75f);
 
@@ -42,14 +36,31 @@ class FoliageMeshPrepTest {
             assertEquals(-1, first.lods().get(i).vertexBuffer().mismatch(second.lods().get(i).vertexBuffer()));
             assertEquals(-1, first.lods().get(i).indexBytes().mismatch(second.lods().get(i).indexBytes()));
         }
-        assertTrue(Files.isRegularFile(RuntimeGeometryCachePolicy.sidecarPathFor(coarse)));
-        assertEquals(RuntimeGeometryLoader.Source.CACHE, direct.load(base).source());
+        assertEquals(expected.indexBytes(), first.lods().getFirst().indexBytes());
+        assertEquals(expected.submeshes(), first.lods().getFirst().submeshes());
         assertEquals(1, FoliageMeshPrep.prepare(base.toString(), 2, 75f).lodCount());
     }
 
     @Test
-    void missingBaseFailsEvenIfAnAuthoredLodExists() throws IOException {
-        Files.writeString(directory.resolve("tree_lod1.obj"), "v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n");
-        assertThrows(IOException.class, () -> FoliageMeshPrep.prepare(directory.resolve("tree.obj").toString(), 2, 50f));
+    void missingBaseFailsEvenIfACookedLodExists() throws IOException {
+        Files.copy(copyFixture("tree_lod2.mgi"), directory.resolve("tree_lod1.mgi"));
+        assertThrows(IOException.class, () -> FoliageMeshPrep.prepare(directory.resolve("tree.mgi").toString(), 2, 50f));
+    }
+
+    @Test
+    void invalidPresentLodNamesTheFile() throws IOException {
+        Path base = copyFixture("tree_lod0.mgi");
+        Path broken = Files.write(directory.resolve("tree_lod1.mgi"), new byte[16]);
+        var error = assertThrows(IOException.class, () -> FoliageMeshPrep.prepare(base.toString(), 2, 50f));
+        assertTrue(error.getMessage().contains(broken.toString()));
+    }
+
+    private Path copyFixture(String name) throws IOException {
+        Path copy = directory.resolve(name);
+        try (var input = getClass().getResourceAsStream("/meshes/" + name)) {
+            assertNotNull(input, name);
+            Files.copy(input, copy);
+        }
+        return copy;
     }
 }
