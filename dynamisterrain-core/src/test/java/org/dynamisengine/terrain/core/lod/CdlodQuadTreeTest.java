@@ -1,5 +1,8 @@
 package org.dynamisengine.terrain.core.lod;
 
+import org.dynamisengine.vectrix.geometry.FrustumPlanes;
+import org.dynamisengine.vectrix.core.Matrix4f;
+
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -38,7 +41,7 @@ class CdlodQuadTreeTest {
     void frustumCullReducesPatchCount() {
         final CdlodQuadTree tree = makeTree(1024, 1024);
         final CdlodFrameResult all = tree.select(new Vector3f(512f, 200f, 512f), defaultFrustum(), 2.0f);
-        final Frustum away = frustumLookingAway();
+        final FrustumPlanes away = frustumLookingAway();
         final CdlodFrameResult culled = tree.select(new Vector3f(512f, 200f, 512f), away, 2.0f);
         assertTrue(culled.patchCount() < all.patchCount());
     }
@@ -55,7 +58,7 @@ class CdlodQuadTreeTest {
     void selectIsDeterministic() {
         final CdlodQuadTree tree = makeTree(1024, 1024);
         final Vector3f camera = new Vector3f(512f, 200f, 512f);
-        final Frustum frustum = defaultFrustum();
+        final FrustumPlanes frustum = defaultFrustum();
         final CdlodFrameResult a = tree.select(camera, frustum, 2.0f);
         final CdlodFrameResult b = tree.select(camera, frustum, 2.0f);
         assertEquals(a.patchCount(), b.patchCount());
@@ -114,11 +117,11 @@ class CdlodQuadTreeTest {
         return new TerrainLodDesc(6, TessellationMode.COMPUTE, 2.0f, 65, 0.6f, 0.9f);
     }
 
-    private static Frustum defaultFrustum() {
-        return Frustum.infinite();
+    private static FrustumPlanes defaultFrustum() {
+        return new FrustumPlanes();
     }
 
-    private static Frustum frustumLookingAway() {
-        return Frustum.axisAligned(1500f, -100f, 1500f, 2000f, 1000f, 2000f);
+    private static FrustumPlanes frustumLookingAway() {
+        return new FrustumPlanes().set(new Matrix4f().setOrthoLH(1500f, 2000f, -100f, 1000f, 1500f, 2000f));
     }
 }

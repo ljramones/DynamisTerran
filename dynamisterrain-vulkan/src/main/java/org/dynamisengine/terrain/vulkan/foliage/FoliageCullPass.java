@@ -37,7 +37,7 @@ public final class FoliageCullPass {
                 continue;
             }
 
-            if (!sphereInFrustum(inst.bsX(), inst.bsY(), inst.bsZ(), inst.bsRadius(), ubo.frustumPlanes())) {
+            if (ubo.frustum() != null && !ubo.frustum().testSphere(inst.bsX(), inst.bsY(), inst.bsZ(), inst.bsRadius())) {
                 continue;
             }
 
@@ -51,25 +51,5 @@ public final class FoliageCullPass {
 
     public void destroy() {
         // No-op for scaffold backend.
-    }
-
-    private static boolean sphereInFrustum(
-        final float x,
-        final float y,
-        final float z,
-        final float radius,
-        final float[] planes
-    ) {
-        if (planes == null || planes.length < 24) {
-            return true;
-        }
-        for (int i = 0; i < 6; i++) {
-            final int p = i * 4;
-            final float d = planes[p] * x + planes[p + 1] * y + planes[p + 2] * z + planes[p + 3];
-            if (d < -radius) {
-                return false;
-            }
-        }
-        return true;
     }
 }

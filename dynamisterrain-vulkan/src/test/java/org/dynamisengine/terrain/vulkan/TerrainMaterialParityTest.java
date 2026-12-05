@@ -1,5 +1,7 @@
 package org.dynamisengine.terrain.vulkan;
 
+import org.dynamisengine.vectrix.geometry.FrustumIntersection;
+
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -24,7 +26,7 @@ import org.dynamisengine.terrain.api.state.Vector3f;
 import org.dynamisengine.terrain.core.heightmap.HeightmapData;
 import org.dynamisengine.terrain.core.lod.CdlodFrameResult;
 import org.dynamisengine.terrain.core.lod.CdlodQuadTree;
-import org.dynamisengine.terrain.core.lod.Frustum;
+import org.dynamisengine.vectrix.geometry.FrustumPlanes;
 import org.dynamisengine.vectrix.core.Matrix4f;
 import org.dynamisengine.terrain.vulkan.lod.CdlodSelectionUbo;
 import org.dynamisengine.terrain.vulkan.lod.CdlodTessellationUbo;
@@ -132,7 +134,7 @@ class TerrainMaterialParityTest {
         ctx.uploadHeightmap(hill(256, 256), 1L);
 
         final CdlodQuadTree tree = CdlodQuadTree.build(256, 256, descriptor.lod(), ctx.heightmapData(), 1.0f, 1.0f);
-        final CdlodFrameResult patches = tree.select(new Vector3f(128f, 200f, 128f), Frustum.infinite(), 2.0f);
+        final CdlodFrameResult patches = tree.select(new Vector3f(128f, 200f, 128f), new FrustumPlanes(), 2.0f);
         final TerrainGpuLodResources lodResources = TerrainGpuLodResources.allocate(
             1L,
             new InMemoryGpuMemoryOps(),
@@ -145,7 +147,7 @@ class TerrainMaterialParityTest {
         final TerrainMaterialDescriptorSets descriptorSets = TerrainMaterialDescriptorSets.create(1L, ctx, atlas, 777L, 1L, 2);
 
         final CdlodSelectionUbo selectionUbo = new CdlodSelectionUbo(
-            fullFrustumPlanes(),
+            new FrustumIntersection(new Matrix4f().scaling(1e-6f)),
             new Vector3f(128f, 200f, 128f),
             2.0f,
             descriptor.lod().morphStart(),
@@ -183,16 +185,6 @@ class TerrainMaterialParityTest {
         );
     }
 
-    private static float[] fullFrustumPlanes() {
-        return new float[] {
-            1f, 0f, 0f, 1_000_000f,
-            -1f, 0f, 0f, 1_000_000f,
-            0f, 1f, 0f, 1_000_000f,
-            0f, -1f, 0f, 1_000_000f,
-            0f, 0f, 1f, 1_000_000f,
-            0f, 0f, -1f, 1_000_000f
-        };
-    }
 
     private static TerrainDescriptor descriptor(final int w, final int h) {
         return new TerrainDescriptor(

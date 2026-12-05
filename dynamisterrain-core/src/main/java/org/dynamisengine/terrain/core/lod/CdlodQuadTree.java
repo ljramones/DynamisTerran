@@ -1,5 +1,9 @@
 package org.dynamisengine.terrain.core.lod;
 
+import org.dynamisengine.vectrix.geometry.CullingKernels;
+import org.dynamisengine.vectrix.geometry.FrustumIntersection;
+import org.dynamisengine.vectrix.geometry.FrustumPlanes;
+
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -96,7 +100,7 @@ public final class CdlodQuadTree {
 
     public CdlodFrameResult select(
         final Vector3f cameraPos,
-        final Frustum frustum,
+        final FrustumPlanes frustum,
         final float screenSpaceErrorThreshold
     ) {
         final float[] lodDistances = computeLodDistances(screenSpaceErrorThreshold);
@@ -108,12 +112,10 @@ public final class CdlodQuadTree {
             final float previousLimit = lod == 0 ? 0.0f : lodDistances[lod - 1];
 
             for (CdlodPatch patch : this.patchesByLod.get(lod)) {
-                final Vector3f min = new Vector3f(patch.worldX(), patch.minHeight(), patch.worldZ());
-                final Vector3f max = new Vector3f(
-                    patch.worldX() + patch.worldWidth(),
-                    patch.maxHeight(),
-                    patch.worldZ() + patch.worldDepth());
-                if (!frustum.intersectsAabb(min, max)) {
+                int classification = CullingKernels.classifyAabb(frustum,
+                    patch.worldX(), patch.minHeight(), patch.worldZ(),
+                    patch.worldX() + patch.worldWidth(), patch.maxHeight(), patch.worldZ() + patch.worldDepth());
+                if (classification == FrustumIntersection.OUTSIDE) {
                     continue;
                 }
 

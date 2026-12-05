@@ -1,11 +1,13 @@
 package org.dynamisengine.terrain.core.lod;
 
+import org.dynamisengine.vectrix.geometry.FrustumIntersection;
+
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import org.dynamisengine.terrain.api.state.Vector3f;
+import org.dynamisengine.vectrix.core.Vector3f;
 import org.dynamisengine.vectrix.core.Matrix4f;
 import org.junit.jupiter.api.Test;
 
@@ -130,9 +132,9 @@ class Matrix4fTest {
         };
         final Matrix4f viewProjection = projection.mul(view, new Matrix4f());
         assertArrayEquals(clip, viewProjection.get(new float[16]), EPSILON);
-        final Frustum frustum = Frustum.fromViewProjection(viewProjection);
-        assertTrue(frustum.intersectsSphere(new Vector3f(1f, 2f, -3f), 0.1f));
-        assertFalse(frustum.intersectsSphere(new Vector3f(13f, 4f, 13f), 0.1f));
+        final FrustumIntersection frustum = new FrustumIntersection(viewProjection);
+        assertTrue(frustum.testSphere(new Vector3f(1f, 2f, -3f), 0.1f));
+        assertFalse(frustum.testSphere(new Vector3f(13f, 4f, 13f), 0.1f));
 
         // Golden output of the old multiply(projection, view), in its original argument order.
         final float[] reverse = {
