@@ -7,7 +7,7 @@ import org.dynamisengine.terrain.api.state.Vector3f;
 import org.dynamisengine.terrain.bench.BenchmarkFixtures;
 import org.dynamisengine.terrain.core.lod.CdlodFrameResult;
 import org.dynamisengine.terrain.core.lod.CdlodQuadTree;
-import org.dynamisengine.terrain.core.lod.Frustum;
+import org.dynamisengine.vectrix.geometry.FrustumPlanes;
 import org.dynamisengine.vectrix.core.Matrix4f;
 import org.openjdk.jmh.annotations.Benchmark;
 import org.openjdk.jmh.annotations.BenchmarkMode;
@@ -23,7 +23,7 @@ import org.openjdk.jmh.infra.Blackhole;
 @State(Scope.Benchmark)
 public class CdlodBenchmark {
     private CdlodQuadTree tree;
-    private Frustum frustum;
+    private FrustumPlanes frustum;
     private Vector3f camera;
 
     @Setup
@@ -31,7 +31,7 @@ public class CdlodBenchmark {
         final TerrainLodDesc lod = new TerrainLodDesc(6, TessellationMode.COMPUTE, 2f, 65, 0.6f, 0.9f);
         this.tree = CdlodQuadTree.build(2048, 2048, lod, BenchmarkFixtures.HILL_2048, 1f, 800f);
         this.camera = new Vector3f(1024f, 1_100f, 1024f);
-        this.frustum = Frustum.fromViewProjection(buildViewProj(this.camera));
+        this.frustum = new FrustumPlanes().set(buildViewProj(this.camera));
         if (this.tree.select(this.camera, this.frustum, 2f).patchCount() == 0) {
             throw new IllegalStateException("The benchmark camera must see the terrain");
         }

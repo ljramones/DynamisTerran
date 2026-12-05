@@ -29,7 +29,7 @@ import org.dynamisengine.terrain.core.landscape.LandscapeRecipe;
 import org.dynamisengine.terrain.core.landscape.LandscapeStamp;
 import org.dynamisengine.terrain.core.landscape.LandscapeTile;
 import org.dynamisengine.terrain.core.lod.CdlodQuadTree;
-import org.dynamisengine.terrain.core.lod.Frustum;
+import org.dynamisengine.vectrix.geometry.FrustumPlanes;
 import org.dynamisengine.terrain.core.procedural.ProceduralHeightmapGenerator;
 import org.dynamisengine.terrain.physics.collision.CollisionWorld;
 import org.dynamisengine.terrain.physics.collision.TerrainCollisionManager;
@@ -243,7 +243,7 @@ class TerrainSurfaceContractTest {
         final var localCamera = new Vector3f(side / 2f, 0, side / 2f);
         final var pipeline = TerrainLodPipeline.create(0, memory);
         try {
-            lod.uploadPatchList(tree.select(localCamera, Frustum.infinite(), 1f), 0);
+            lod.uploadPatchList(tree.select(localCamera, new FrustumPlanes(), 1f), 0);
             final var camera = new Vector3f(ctx.originX() + localCamera.x(), 0, ctx.originZ() + localCamera.z());
             final var selection = new CdlodSelectionUbo(null, camera, 1f, 100f, 101f, 1);
             final var tess = new CdlodTessellationUbo(1f, IMPORT_SCALE, side, side, side, side - 1, side - 1);

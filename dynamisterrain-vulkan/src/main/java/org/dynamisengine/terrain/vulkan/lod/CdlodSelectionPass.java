@@ -50,7 +50,7 @@ public final class CdlodSelectionPass {
 
             final float worldX = (float) (ctx.originX() + (double) cx);
             final float worldZ = (float) (ctx.originZ() + (double) cz);
-            if (frustumCull(ubo.frustumPlanes(), worldX, cy, worldZ, radius)) {
+            if (ubo.frustum() != null && !ubo.frustum().testSphere(worldX, cy, worldZ, radius)) {
                 continue;
             }
 
@@ -74,19 +74,5 @@ public final class CdlodSelectionPass {
 
     public void destroy() {
         // No-op for scaffold pass.
-    }
-
-    private static boolean frustumCull(final float[] planes, final float x, final float y, final float z, final float radius) {
-        if (planes == null || planes.length < 24) {
-            return false;
-        }
-        for (int i = 0; i < 6; i++) {
-            final int p = i * 4;
-            final float d = planes[p] * x + planes[p + 1] * y + planes[p + 2] * z + planes[p + 3];
-            if (d < -radius) {
-                return true;
-            }
-        }
-        return false;
     }
 }

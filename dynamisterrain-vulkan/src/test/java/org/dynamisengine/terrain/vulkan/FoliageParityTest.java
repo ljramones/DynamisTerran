@@ -1,5 +1,8 @@
 package org.dynamisengine.terrain.vulkan;
 
+import org.dynamisengine.vectrix.geometry.FrustumIntersection;
+import org.dynamisengine.vectrix.core.Matrix4f;
+
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -138,14 +141,7 @@ class FoliageParityTest {
             256f,
             totalInstances,
             layerCount,
-            new float[] {
-                1f, 0f, 0f, 1_000_000f,
-                -1f, 0f, 0f, 1_000_000f,
-                0f, 1f, 0f, 1_000_000f,
-                0f, -1f, 0f, 1_000_000f,
-                0f, 0f, 1f, 1_000_000f,
-                0f, 0f, -1f, 1_000_000f
-            }
+            new FrustumIntersection(new Matrix4f().scaling(1e-6f))
         );
     }
 
@@ -157,14 +153,8 @@ class FoliageParityTest {
             256f,
             totalInstances,
             layerCount,
-            new float[] {
-                1f, 0f, 0f, 1_000_000f,
-                -1f, 0f, 0f, 1_000_000f,
-                0f, 1f, 0f, 1_000_000f,
-                0f, -1f, 0f, 1_000_000f,
-                0f, 0f, -1f, 0f,
-                0f, 0f, -1f, 1_000_000f
-            }
+            new FrustumIntersection(new Matrix4f().setOrthoLH(
+                -1_000_000f, 1_000_000f, -1_000_000f, 1_000_000f, -1_000_000f, 0f))
         );
     }
 

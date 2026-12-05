@@ -1,5 +1,7 @@
 package org.dynamisengine.terrain.vulkan.foliage;
 
+import org.dynamisengine.vectrix.geometry.FrustumIntersection;
+
 import org.dynamisengine.terrain.api.state.Vector3f;
 
 public record FoliageCullUbo(
@@ -9,6 +11,6 @@ public record FoliageCullUbo(
     float hzbHeight,
     int totalInstances,
     int layerCount,
-    float[] frustumPlanes
+    FrustumIntersection frustum
 ) {
 }
