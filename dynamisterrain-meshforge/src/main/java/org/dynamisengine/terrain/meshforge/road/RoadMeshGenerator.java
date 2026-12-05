@@ -9,8 +9,7 @@ import org.dynamisengine.meshforge.core.attr.VertexFormat;
 import org.dynamisengine.meshforge.core.attr.VertexSchema;
 import org.dynamisengine.meshforge.core.topology.Topology;
 import org.dynamisengine.meshforge.pack.packer.MeshPacker;
-import org.dynamisengine.meshforge.runtime.MeshForgeGpuBridge;
-import org.dynamisengine.meshforge.runtime.RuntimeGeometryPayload;
+import org.dynamisengine.meshforge.pack.buffer.PackedMesh;
 import org.dynamisengine.terrain.api.descriptor.RoadDesc;
 import org.dynamisengine.terrain.api.state.Vector3f;
 import org.dynamisengine.terrain.core.heightmap.HeightmapData;
@@ -72,7 +71,7 @@ public final class RoadMeshGenerator {
         return new GeneratedRoad(payload, splat, maskW, maskH);
     }
 
-    private static RuntimeGeometryPayload buildRoad(List<SplinePoint> samples, RoadDesc road, float half,
+    private static PackedMesh buildRoad(List<SplinePoint> samples, RoadDesc road, float half,
                                                     HeightmapData heightmap, float worldScale, float heightScale) {
         final var schema = VertexSchema.builder()
             .add(AttributeSemantic.POSITION, 0, VertexFormat.F32x3)
@@ -109,7 +108,7 @@ public final class RoadMeshGenerator {
             uv.set2f(2 * i + 1, 1f, v);
         }
         final var processed = Pipelines.realtime(mesh);
-        return MeshForgeGpuBridge.payloadFromPackedMesh(MeshPacker.pack(processed, Packers.realtime()));
+        return MeshPacker.pack(processed, Packers.realtime());
     }
 
     private static Vector3f normalize(final Vector3f v) {
