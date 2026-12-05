@@ -35,11 +35,11 @@ class FoliageMeshPrepTest {
         assertEquals(75f, first.billboardDistance());
         assertEquals(expected.vertexCount(), first.lods().getFirst().vertexCount());
         assertEquals(expected.indexCount(), first.lods().getFirst().indexCount());
-        assertEquals(-1, expected.vertexBytes().mismatch(first.lods().getFirst().vertexBytes()));
+        assertEquals(-1, expected.vertexBuffer().mismatch(first.lods().getFirst().vertexBuffer()));
         assertTrue(expected.indexCount() > 3);
         assertEquals(3, first.lods().get(1).indexCount());
         for (int i = 0; i < first.lodCount(); i++) {
-            assertEquals(-1, first.lods().get(i).vertexBytes().mismatch(second.lods().get(i).vertexBytes()));
+            assertEquals(-1, first.lods().get(i).vertexBuffer().mismatch(second.lods().get(i).vertexBuffer()));
             assertEquals(-1, first.lods().get(i).indexBytes().mismatch(second.lods().get(i).indexBytes()));
         }
         assertTrue(Files.isRegularFile(RuntimeGeometryCachePolicy.sidecarPathFor(coarse)));

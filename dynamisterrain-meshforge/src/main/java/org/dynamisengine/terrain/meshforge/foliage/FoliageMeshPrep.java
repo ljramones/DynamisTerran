@@ -7,7 +7,7 @@ import java.util.ArrayList;
 import java.util.List;
 import org.dynamisengine.meshforge.api.Packers;
 import org.dynamisengine.meshforge.loader.MeshLoaders;
-import org.dynamisengine.meshforge.runtime.RuntimeGeometryPayload;
+import org.dynamisengine.meshforge.pack.buffer.PackedMesh;
 import org.dynamisengine.meshforge.runtime.cache.RuntimeGeometryLoader;
 
 public final class FoliageMeshPrep {
@@ -23,7 +23,7 @@ public final class FoliageMeshPrep {
         throws IOException {
         final Path base = Path.of(meshPath);
         final var loader = new RuntimeGeometryLoader(MeshLoaders.defaults(), Packers.realtime());
-        final List<RuntimeGeometryPayload> lods = new ArrayList<>();
+        final List<PackedMesh> lods = new ArrayList<>();
         lods.add(loader.load(base).payload());
 
         final String filename = base.getFileName().toString();

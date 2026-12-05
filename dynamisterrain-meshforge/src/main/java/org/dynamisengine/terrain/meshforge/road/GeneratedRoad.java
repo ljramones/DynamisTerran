@@ -1,9 +1,9 @@
 package org.dynamisengine.terrain.meshforge.road;
 
-import org.dynamisengine.meshforge.runtime.RuntimeGeometryPayload;
+import org.dynamisengine.meshforge.pack.buffer.PackedMesh;
 
 public record GeneratedRoad(
-    RuntimeGeometryPayload payload,
+    PackedMesh payload,
     float[] splatmaskData,
     int splatmaskWidth,
     int splatmaskHeight

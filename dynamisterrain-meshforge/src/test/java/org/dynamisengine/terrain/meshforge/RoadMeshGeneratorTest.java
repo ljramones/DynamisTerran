@@ -10,7 +10,7 @@ import java.util.List;
 import org.dynamisengine.meshforge.core.attr.AttributeKey;
 import org.dynamisengine.meshforge.core.attr.AttributeSemantic;
 import org.dynamisengine.meshforge.pack.buffer.PackedMesh.IndexType;
-import org.dynamisengine.meshforge.runtime.RuntimeGeometryPayload;
+import org.dynamisengine.meshforge.pack.buffer.PackedMesh;
 import org.dynamisengine.terrain.api.descriptor.RoadDesc;
 import org.dynamisengine.terrain.api.state.Vector3f;
 import org.dynamisengine.terrain.core.heightmap.HeightmapData;
@@ -253,12 +253,12 @@ class RoadMeshGeneratorTest {
         final var second = RoadMeshGenerator.generate(defaultRoad(), heightmap, 1f, 1f, points);
         assertEquals(3 * (generatedTriangles - 2), first.payload().indexCount());
         assertNotNull(first.payload().layout().entry(new AttributeKey(AttributeSemantic.TANGENT, 0)));
-        assertEquals(-1, first.payload().vertexBytes().mismatch(second.payload().vertexBytes()));
+        assertEquals(-1, first.payload().vertexBuffer().mismatch(second.payload().vertexBuffer()));
         assertEquals(-1, first.payload().indexBytes().mismatch(second.payload().indexBytes()));
         assertArrayEquals(first.splatmaskData(), second.splatmaskData());
     }
 
-    private static float widthAcrossZ(RuntimeGeometryPayload payload) {
+    private static float widthAcrossZ(PackedMesh payload) {
         float min = Float.POSITIVE_INFINITY;
         float max = Float.NEGATIVE_INFINITY;
         for (int i = 0; i < payload.vertexCount(); i++) {
@@ -269,10 +269,10 @@ class RoadMeshGeneratorTest {
         return max - min;
     }
 
-    private static float component(RuntimeGeometryPayload mesh, AttributeSemantic semantic, int vertex, int component) {
+    private static float component(PackedMesh mesh, AttributeSemantic semantic, int vertex, int component) {
         final var entry = mesh.layout().entry(new AttributeKey(semantic, 0));
         final int offset = vertex * mesh.layout().strideBytes() + entry.offsetBytes();
-        final var bytes = mesh.vertexBytes();
+        final var bytes = mesh.vertexBuffer();
         return switch (entry.format()) {
             case F32x2, F32x3 -> bytes.getFloat(offset + Float.BYTES * component);
             case SNORM8x4 -> bytes.get(offset + component) / 127f;
