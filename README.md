@@ -512,7 +512,7 @@ DynamisScene         TBD      📋
 
 Allocate each live tile with `TerrainGpuContext.allocate(rendererDevice, descriptor)`. Use the renderer's graphics/compute queue. An existing LWJGL renderer can attach that queue once with `VulkanProvider.attachRenderer(queue, family)`. The shared device creates the height and flow R32F textures, RG16_SNORM normals, RGBA8 horizon and splat maps, and a nearest-sampled R8_UINT lake mask when required. Landscape tile uploads share a command encoder. CPU height samples continue to drive collision.
 
-The resource handles are borrowed Vulkan views in GENERAL layout. Bind pooled buffers with their `offset()` and `sizeBytes()`. Keep a `retainForDraw()` lease for each frame using the tile. You can destroy the tile after recording and close the lease on the owner thread after the frame fence signals. Tests can inject `InMemoryGpuMemoryOps`. This integration uses the upcoming DynamisGPU 1.16.0 API.
+The resource handles are borrowed Vulkan views in GENERAL layout. Bind pooled buffers with their `offset()` and `sizeBytes()`. Keep a `retainForDraw()` lease for each frame using the tile. You can destroy the tile after recording and close the lease on the owner thread after the frame fence signals. Tests can inject `InMemoryGpuMemoryOps`. This integration uses the DynamisGPU 1.17.0 API.
 
 ## Graphics shader validation
 
